@@ -1054,6 +1054,7 @@
       "stroke": "color",
       "gradientLength": {"signal": "clamp(concat_0_childHeight, 64, 200)"},
       "title": "c",
+      "type": "gradient",
       "encode": {"gradient": {"update": {"opacity": {"value": 0.7}}}},
       "fill": "color"
     }

@@ -1,7 +1,7 @@
 import {Legend as VgLegend, LegendEncode} from 'vega';
 import {Config} from '../../config.js';
 import {LEGEND_SCALE_CHANNELS} from '../../legend.js';
-import {hasDiscreteDomain} from '../../scale.js';
+import {hasDiscreteDomain, isContinuousToContinuous} from '../../scale.js';
 import {isArray} from 'vega-util';
 import {isPrimitive} from '../../util.js';
 import {isDataRefUnionedDomain, isSignalRef, VgDomain, VgEncodeChannel, VgValueRef} from '../../vega.schema.js';
@@ -9,7 +9,7 @@ import {isUnitModel, Model} from '../model.js';
 import * as util from '../../util.js';
 import {LegendComponent} from './component.js';
 import {mergeLegendComponent} from './parse.js';
-import {ScaleChannel} from '../../channel.js';
+import {isColorChannel, ScaleChannel} from '../../channel.js';
 import {assembleDomain} from '../scale/domain.js';
 import * as log from '../../log/index.js';
 
@@ -68,7 +68,19 @@ function legendsAreMergeCompatible(model: Model, channelA: ScaleChannel, channel
   return aIsDiscrete === bIsDiscrete;
 }
 
-function getLegendGroupKey(fieldKey: string | undefined, channel: ScaleChannel): string {
+function getLegendGroupKey(model: Model, fieldKey: string | undefined, channel: ScaleChannel): string {
+  const scale = model.getScaleComponent(channel);
+  if (
+    isColorChannel(channel) &&
+    isContinuousToContinuous(scale.get('type')) &&
+    scale.getWithExplicit('domains').explicit
+  ) {
+    // An explicit continuous paint scale can describe multiple fields. Merge
+    // only identical mappings, including range, reverse, clamp, and scale type.
+    // Different explicit mappings of one field must retain their own guides.
+    const {name: _name, ...mapping} = scale.combine();
+    return `paint:${util.hash(mapping)}`;
+  }
   return fieldKey ? `field:${fieldKey}` : `channel:${String(channel)}`;
 }
 
@@ -155,9 +167,14 @@ export function assembleLegends(model: Model): VgLegend[] {
   const legendsByGroup: Record<string, LegendEntry[]> = {};
 
   for (const channel of util.keys(legendComponentIndex)) {
+    // A disabled channel contributes no guide to a cross-channel merge. Its
+    // visibility must not override another channel's otherwise visible legend.
+    if (legendComponentIndex[channel].get('disable')) {
+      continue;
+    }
     const fieldKey = getFieldKeyForChannel(model, channel);
 
-    const groupKey = getLegendGroupKey(fieldKey, channel);
+    const groupKey = getLegendGroupKey(model, fieldKey, channel);
 
     if (!legendsByGroup[groupKey]) {
       legendsByGroup[groupKey] = [{channel, cmpt: legendComponentIndex[channel].clone()}];
@@ -197,7 +214,24 @@ export function assembleLegends(model: Model): VgLegend[] {
   const legends = util
     .vals(legendsByGroup)
     .flat()
-    .map((entry) => assembleLegend(entry.cmpt, model.config))
+    .map(({cmpt, channel}) => {
+      const legend = assembleLegend(cmpt, model.config);
+      if (legend && !cmpt.getWithExplicit('type').explicit) {
+        // Omit defaults only after merging. Vega infers a continuous gradient
+        // for one color scale, but symbols for a legend with multiple scales.
+        const channels = LEGEND_SCALE_CHANNELS.filter((c) => legend[c]);
+        if (
+          channels.length === 1 &&
+          isColorChannel(channels[0]) &&
+          isContinuousToContinuous(model.getScaleType(channel))
+        ) {
+          if (legend.type === 'gradient') delete legend.type;
+        } else if (legend.type === 'symbol') {
+          delete legend.type;
+        }
+      }
+      return legend;
+    })
     .filter((l) => l !== undefined);
 
   return legends;

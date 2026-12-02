@@ -66,16 +66,9 @@ export const legendRules: {
 
   title: ({fieldOrDatumDef, config}) => fieldDefTitle(fieldOrDatumDef, config, {allowDisabling: true}),
 
-  type: ({legendType, scaleType, channel}) => {
-    if (isColorChannel(channel) && isContinuousToContinuous(scaleType)) {
-      if (legendType === 'gradient') {
-        return undefined;
-      }
-    } else if (legendType === 'symbol') {
-      return undefined;
-    }
-    return legendType;
-  }, // depended by other property, let's define upfront
+  // Keep the type through merging: Vega's default changes to symbols when a
+  // legend encodes more than one scale, including continuous fill and stroke.
+  type: ({legendType}) => legendType,
 
   values: ({fieldOrDatumDef, legend}) => values(legend, fieldOrDatumDef),
 };

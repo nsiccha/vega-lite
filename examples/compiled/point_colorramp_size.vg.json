@@ -127,7 +127,6 @@
       "stroke": "color",
       "gradientLength": {"signal": "clamp(height, 64, 200)"},
       "title": "Miles_per_Gallon",
-      "encode": {"gradient": {"update": {"opacity": {"value": 0.7}}}},
       "symbolType": "circle",
       "size": "size"
     }
