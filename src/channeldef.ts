@@ -99,6 +99,7 @@ import {
   replacePathInField,
   stringify,
   titleCase,
+  unescapePath,
 } from './util.js';
 import {isSignalRef} from './vega.schema.js';
 
@@ -906,8 +907,16 @@ export function isCount(fieldDef: FieldDefBase<Field>) {
 
 export type FieldTitleFormatter = (fieldDef: FieldDefBase<string>, config: Config) => string;
 
+/**
+ * Returns the text that titles show for a field: the field as written, without the backslashes that escape characters of its name.
+ */
+function fieldTitle(field: string) {
+  return isString(field) ? unescapePath(field) : field;
+}
+
 export function verbalTitleFormatter(fieldDef: FieldDefBase<string>, config: Config) {
-  const {field, bin, timeUnit, aggregate} = fieldDef;
+  const {bin, timeUnit, aggregate} = fieldDef;
+  const field = fieldTitle(fieldDef.field);
   if (aggregate === 'count') {
     return config.countTitle;
   } else if (isBinning(bin)) {
@@ -919,9 +928,9 @@ export function verbalTitleFormatter(fieldDef: FieldDefBase<string>, config: Con
     }
   } else if (aggregate) {
     if (isArgmaxDef(aggregate)) {
-      return `${field} for max ${aggregate.argmax}`;
+      return `${field} for max ${fieldTitle(aggregate.argmax)}`;
     } else if (isArgminDef(aggregate)) {
-      return `${field} for min ${aggregate.argmin}`;
+      return `${field} for min ${fieldTitle(aggregate.argmin)}`;
     } else {
       return `${titleCase(getAggregateOp(aggregate))} of ${field}`;
     }
@@ -930,11 +939,12 @@ export function verbalTitleFormatter(fieldDef: FieldDefBase<string>, config: Con
 }
 
 export function functionalTitleFormatter(fieldDef: FieldDefBase<string>) {
-  const {aggregate, bin, timeUnit, field} = fieldDef;
+  const {aggregate, bin, timeUnit} = fieldDef;
+  const field = fieldTitle(fieldDef.field);
   if (isArgmaxDef(aggregate)) {
-    return `${field} for argmax(${aggregate.argmax})`;
+    return `${field} for argmax(${fieldTitle(aggregate.argmax)})`;
   } else if (isArgminDef(aggregate)) {
-    return `${field} for argmin(${aggregate.argmin})`;
+    return `${field} for argmin(${fieldTitle(aggregate.argmin)})`;
   }
 
   const timeUnitParams = timeUnit && !isBinnedTimeUnit(timeUnit) ? normalizeTimeUnit(timeUnit) : undefined;
@@ -950,7 +960,7 @@ export function functionalTitleFormatter(fieldDef: FieldDefBase<string>) {
 export const defaultTitleFormatter: FieldTitleFormatter = (fieldDef: FieldDefBase<string>, config: Config) => {
   switch (config.fieldTitle) {
     case 'plain':
-      return fieldDef.field;
+      return fieldTitle(fieldDef.field);
     case 'functional':
       return functionalTitleFormatter(fieldDef);
     default:

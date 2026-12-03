@@ -20,6 +20,7 @@ import {
   setEqual,
   stringify,
   unique,
+  unescapePath,
   uniqueId,
   vals,
   varName,
@@ -331,6 +332,20 @@ describe('util', () => {
     });
     it('should return false when key values differ', () => {
       expect(isEqual({a: 1}, {a: 2})).toBe(false);
+    });
+  });
+
+  describe('unescapePath', () => {
+    it('should remove the backslashes that escape characters', () => {
+      expect(unescapePath('foo\\.bar')).toBe('foo.bar');
+      expect(unescapePath('y\\[foo\\]')).toBe('y[foo]');
+      expect(unescapePath('foo\\"bar\\\'')).toBe('foo"bar\'');
+      expect(unescapePath('foo\\\\bar')).toBe('foo\\bar');
+    });
+
+    it('should keep nested accesses', () => {
+      expect(unescapePath('foo.bar')).toBe('foo.bar');
+      expect(unescapePath('foo["bar"].baz')).toBe('foo["bar"].baz');
     });
   });
 

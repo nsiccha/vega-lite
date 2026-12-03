@@ -341,6 +341,15 @@ export function replacePathInField(path: string) {
 }
 
 /**
+ * Removes the backslashes that escape characters of field names in a path.
+ * For example, `foo\\.bar` becomes `foo.bar`.
+ * Unlike `removePathFromField`, this keeps nested accesses as they are written, e.g. `foo.bar` and `foo[0]`.
+ */
+export function unescapePath(path: string) {
+  return path.replace(/\\(.)/gs, '$1');
+}
+
+/**
  * Replace all occurrences of a string with another string.
  *
  * @param string the string to replace in

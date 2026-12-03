@@ -370,6 +370,31 @@ describe('fieldDef', () => {
       const fieldDef = {field: 'f', type: TEMPORAL};
       expect(defaultTitle(fieldDef, {})).toBe('f');
     });
+
+    it.each(['verbal', 'functional', 'plain'] as const)(
+      'should return the field name without escapes for %s titles',
+      (fieldTitle) => {
+        expect(defaultTitle({field: 'a\\.b'}, {fieldTitle})).toBe('a.b');
+        expect(defaultTitle({field: 'a\\[0\\]'}, {fieldTitle})).toBe('a[0]');
+        expect(defaultTitle({field: 'a\\"b\\\\c'}, {fieldTitle})).toBe('a"b\\c');
+      },
+    );
+
+    it.each(['verbal', 'functional', 'plain'] as const)(
+      'should keep nested fields as written for %s titles',
+      (fieldTitle) => {
+        expect(defaultTitle({field: 'a.b'}, {fieldTitle})).toBe('a.b');
+        expect(defaultTitle({field: 'a[0]'}, {fieldTitle})).toBe('a[0]');
+      },
+    );
+
+    it('should return field names without escapes for aggregates', () => {
+      expect(defaultTitle({field: 'a\\.b', aggregate: 'mean'}, {})).toBe('Mean of a.b');
+      expect(defaultTitle({field: 'a\\.b', aggregate: {argmax: 'c\\.d'}}, {})).toBe('a.b for max c.d');
+      expect(defaultTitle({field: 'a\\.b', aggregate: {argmin: 'c\\.d'}}, {fieldTitle: 'functional'})).toBe(
+        'a.b for argmin(c.d)',
+      );
+    });
   });
 });
 

@@ -52,6 +52,19 @@ describe('compile with field names that need escaping', () => {
     expect(marks[0].x).not.toEqual(marks[1].x);
   });
 
+  it.each(names)('should title the axis with the field name %j', (name) => {
+    const {spec} = compile({
+      data: {values: [{[name]: 1, b: 3}]},
+      mark: {type: 'point', aria: false},
+      encoding: {
+        x: {field: escapeFieldName(name), type: 'quantitative'},
+        y: {field: 'b', type: 'quantitative'},
+      },
+    });
+
+    expect(spec.axes.filter((axis) => axis.title).map((axis) => axis.title)).toEqual([name, 'b']);
+  });
+
   it.each(['regression', 'loess'] as const)(
     'should read the default output of %s with the references of its input fields',
     async (transform) => {
