@@ -155,6 +155,12 @@ export function assembleLegends(model: Model): VgLegend[] {
   const legendsByGroup: Record<string, LegendEntry[]> = {};
 
   for (const channel of util.keys(legendComponentIndex)) {
+    if (legendComponentIndex[channel].get('disable')) {
+      // A channel without a legend takes no part in merging. Otherwise, `legend: null` on one channel
+      // would also remove the legend of another channel that encodes the same field.
+      continue;
+    }
+
     const fieldKey = getFieldKeyForChannel(model, channel);
 
     const groupKey = getLegendGroupKey(fieldKey, channel);

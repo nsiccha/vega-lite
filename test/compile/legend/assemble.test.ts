@@ -364,4 +364,111 @@ describe('legend/assemble', () => {
     expect(legends).toHaveLength(1);
     expect(legends[0].title).toBe('a, b');
   });
+
+  describe('legend: null on one of the channels of a field', () => {
+    it('keeps the legend of the other channel', () => {
+      const model = parseUnitModelWithScale({
+        data: {url: 'data/cars.json'},
+        mark: 'point',
+        encoding: {
+          color: {field: 'Origin', type: 'nominal'},
+          shape: {field: 'Origin', type: 'nominal', legend: null},
+        },
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].stroke).toBe('color');
+      expect(legends[0].shape).toBeUndefined();
+    });
+
+    it.each([
+      ['color', 'stroke'],
+      ['stroke', 'color'],
+    ] as const)('keeps the %s legend when %s has none', (kept, removed) => {
+      const model = parseUnitModelWithScale({
+        data: {values: [{v: 1}, {v: 3}]},
+        mark: 'rect',
+        encoding: {
+          [kept]: {field: 'v', type: 'quantitative'},
+          [removed]: {field: 'v', type: 'quantitative', legend: null},
+        },
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].fill).toBe(kept === 'color' ? 'color' : undefined);
+      expect(legends[0].stroke).toBe(kept === 'stroke' ? 'stroke' : undefined);
+    });
+
+    it(
+      'does not merge the removed legend into one with explicit properties',
+      log.wrap((localLogger) => {
+        const model = parseUnitModelWithScale({
+          data: {values: [{v: 1}, {v: 3}]},
+          mark: 'rect',
+          encoding: {
+            color: {field: 'v', type: 'quantitative', legend: {orient: 'left'}},
+            stroke: {field: 'v', type: 'quantitative', legend: null},
+          },
+        });
+        model.parseLegends();
+
+        const legends = model.assembleLegends();
+        expect(legends).toHaveLength(1);
+        expect(legends[0].fill).toBe('color');
+        expect(legends[0].stroke).toBeUndefined();
+        expect(localLogger.warns).toHaveLength(0);
+      }),
+    );
+
+    it('removes the legend when all channels of the field have none', () => {
+      const model = parseUnitModelWithScale({
+        data: {url: 'data/cars.json'},
+        mark: 'point',
+        encoding: {
+          color: {field: 'Origin', type: 'nominal', legend: null},
+          shape: {field: 'Origin', type: 'nominal', legend: null},
+        },
+      });
+      model.parseLegends();
+
+      expect(model.assembleLegends()).toHaveLength(0);
+    });
+
+    it('removes all legends when the config disables them', () => {
+      const model = parseUnitModelWithScale({
+        data: {url: 'data/cars.json'},
+        mark: 'point',
+        encoding: {
+          color: {field: 'Origin', type: 'nominal'},
+          shape: {field: 'Origin', type: 'nominal'},
+        },
+        config: {legend: {disable: true}},
+      });
+      model.parseLegends();
+
+      expect(model.assembleLegends()).toHaveLength(0);
+    });
+
+    it('keeps the legend that the config disables and the channel asks for', () => {
+      const model = parseUnitModelWithScale({
+        data: {url: 'data/cars.json'},
+        mark: 'point',
+        encoding: {
+          color: {field: 'Origin', type: 'nominal', legend: {}},
+          shape: {field: 'Origin', type: 'nominal'},
+        },
+        config: {legend: {disable: true}},
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].stroke).toBe('color');
+      expect(legends[0].shape).toBeUndefined();
+    });
+  });
 });
