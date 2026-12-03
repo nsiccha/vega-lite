@@ -14,6 +14,7 @@ import {
   isNumeric,
   keys,
   prefixGenerator,
+  removePathFromField,
   replaceAll,
   replacePathInField,
   setEqual,
@@ -195,6 +196,25 @@ describe('util', () => {
 
     it('should keep escaped double quotes', () => {
       expect(replacePathInField('foo\\"')).toBe('foo\\"');
+    });
+
+    it('should keep escaped backslashes', () => {
+      expect(replacePathInField('foo\\\\bar')).toBe('foo\\\\bar');
+      expect(replacePathInField('foo\\\\\\.bar')).toBe('foo\\\\\\.bar');
+    });
+
+    it.each([
+      'foo',
+      'foo.bar',
+      'foo["bar"].baz',
+      'foo\\.bar',
+      'y\\[foo\\]',
+      "foo\\'",
+      'foo\\"',
+      'foo\\\\bar',
+      'foo\\\\\\.bar',
+    ])('should reference the single field named by removePathFromField for %s', (path) => {
+      expect(splitAccessPath(replacePathInField(path))).toEqual([removePathFromField(path)]);
     });
   });
 
