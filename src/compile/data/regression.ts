@@ -1,6 +1,6 @@
 import {RegressionTransform as VgRegressionTransform} from 'vega';
 import {RegressionTransform} from '../../transform.js';
-import {duplicate, hash} from '../../util.js';
+import {duplicate, hash, removePathFromField} from '../../util.js';
 import {DataFlowNode} from './dataflow.js';
 
 /**
@@ -18,7 +18,10 @@ export class RegressionTransformNode extends DataFlowNode {
     super(parent);
     this.transform = duplicate(transform); // duplicate to prevent side effects
     const specifiedAs = this.transform.as ?? [undefined, undefined];
-    this.transform.as = [specifiedAs[0] ?? transform.on, specifiedAs[1] ?? transform.regression];
+    this.transform.as = [
+      specifiedAs[0] ?? removePathFromField(transform.on),
+      specifiedAs[1] ?? removePathFromField(transform.regression),
+    ];
   }
 
   public dependentFields() {

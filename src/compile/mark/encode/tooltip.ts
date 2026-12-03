@@ -1,4 +1,4 @@
-import {array, isArray, isObject, isString} from 'vega-util';
+import {array, isArray, isObject, isString, stringValue} from 'vega-util';
 import {isArgmaxDef, isArgminDef} from '../../../aggregate.js';
 import {isBinned} from '../../../bin.js';
 import {Channel, getMainRangeChannel, isXorY, RADIUS, THETA, TOOLTIP} from '../../../channel.js';
@@ -97,7 +97,7 @@ export function tooltipDataTuples(
   encoding: Encoding<string>,
   stack: StackProperties,
   config: Config,
-  {reactiveGeom}: {reactiveGeom?: boolean} = {},
+  {reactiveGeom, aria}: {reactiveGeom?: boolean; aria?: boolean} = {},
 ) {
   const formatConfig = {...config, ...config.tooltipFormat};
   const toSkip = new Set();
@@ -115,7 +115,7 @@ export function tooltipDataTuples(
         };
 
     const title = fieldDef.title || defaultTitle(fieldDef, formatConfig);
-    const key = array(title).join(', ').replaceAll(/"/g, '\\"');
+    const key = array(title).join(', ');
 
     let value: string;
 
@@ -155,7 +155,7 @@ export function tooltipDataTuples(
       }).signal;
     }
 
-    value ??= addLineBreaksToTooltip(fieldDef, formatConfig, expr).signal;
+    value ??= addLineBreaksToTooltip(fieldDef, formatConfig, expr, aria ? ' ' : '\\n').signal;
 
     tuples.push({channel, key, value, test});
   }
@@ -236,7 +236,7 @@ export function tooltipRefForEncoding(
     return undefined;
   }
 
-  const objectExpr = ({key, value}: TooltipTuple) => `{"${key}": ${value}}`;
+  const objectExpr = ({key, value}: TooltipTuple) => `{${stringValue(key)}: ${value}}`;
   if (tuples.some(({test}) => !!test)) {
     if (tuples.length === 1) {
       return {signal: `(${tuples[0].test}) ? ${objectExpr(tuples[0])} : null`};
@@ -255,7 +255,7 @@ export function tooltipRefForEncoding(
     return {signal: value};
   }
 
-  const keyValues = tuples.map(({key, value}) => `"${key}": ${value}`);
+  const keyValues = tuples.map(({key, value}) => `${stringValue(key)}: ${value}`);
   return {signal: `{${keyValues.join(', ')}}`};
 }
 
@@ -266,6 +266,7 @@ function addLineBreaksToTooltip(
   channelDef: Encoding<string>['text' | 'tooltip'],
   config: Config,
   expr: 'datum' | 'datum.datum' = 'datum',
+  lineBreak: ' ' | '\\n' = '\\n',
 ): VgValueRef {
   if (
     isFieldDef(channelDef) &&
@@ -274,9 +275,9 @@ function addLineBreaksToTooltip(
     !getFormatMixins(channelDef).format &&
     !getFormatMixins(channelDef).formatType
   ) {
-    const fieldString = `${expr}["${channelDef.field}"]`;
+    const fieldString = vgField(channelDef, {expr});
     return {
-      signal: `isValid(${fieldString}) ? isArray(${fieldString}) ? join(${fieldString}, '\\n') : ${fieldString} : ""+${fieldString}`,
+      signal: `isValid(${fieldString}) ? isArray(${fieldString}) ? join(${fieldString}, '${lineBreak}') : ${fieldString} : ""+${fieldString}`,
     };
   }
 
