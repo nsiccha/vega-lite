@@ -1,5 +1,6 @@
 import {parseLayerModel, parseUnitModelWithScale} from '../../util.js';
 import * as log from '../../../src/log/index.js';
+import {Scale} from '../../../src/scale.js';
 
 describe('legend/assemble', () => {
   it('correctly applies labelExpr.', () => {
@@ -306,6 +307,150 @@ describe('legend/assemble', () => {
     const legends = model.assembleLegends();
     expect(legends).toHaveLength(1);
     expect((legends[0] as any).values).toBeUndefined();
+  });
+
+  describe('continuous color scale on fill and stroke', () => {
+    const data = {values: [{v: 1}, {v: 3}]};
+
+    it.each(['color', 'fill'] as const)('uses a gradient legend for one field on %s and stroke', (channel) => {
+      const model = parseUnitModelWithScale({
+        data,
+        mark: 'rect',
+        encoding: {
+          [channel]: {field: 'v', type: 'quantitative'},
+          stroke: {field: 'v', type: 'quantitative'},
+        },
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].fill).toBe(channel);
+      expect(legends[0].stroke).toBe('stroke');
+      expect(legends[0].type).toBe('gradient');
+    });
+
+    it('uses a gradient legend for a temporal field on color and stroke', () => {
+      const model = parseUnitModelWithScale({
+        data: {values: [{d: '2020-01-01'}, {d: '2021-01-01'}]},
+        mark: 'rect',
+        encoding: {
+          color: {field: 'd', type: 'temporal'},
+          stroke: {field: 'd', type: 'temporal'},
+        },
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].type).toBe('gradient');
+    });
+
+    it('layer: uses a gradient legend when a stroked and a filled mark share the color scale', () => {
+      const model = parseLayerModel({
+        data,
+        layer: [
+          {mark: 'line', encoding: {color: {field: 'v', type: 'quantitative'}}},
+          {mark: 'circle', encoding: {color: {field: 'v', type: 'quantitative'}}},
+        ],
+      });
+      model.parseScale();
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].fill).toBe('color');
+      expect(legends[0].stroke).toBe('color');
+      expect(legends[0].type).toBe('gradient');
+    });
+
+    it.each<[string, Scale]>([
+      ['scheme', {scheme: 'magma'}],
+      ['reverse', {reverse: true}],
+      ['type', {type: 'log'}],
+      ['domain', {domain: [0, 10]}],
+    ])('keeps the symbol legend when the stroke scale has another %s', (_property, scale) => {
+      const model = parseUnitModelWithScale({
+        data,
+        mark: 'rect',
+        encoding: {
+          color: {field: 'v', type: 'quantitative'},
+          stroke: {field: 'v', type: 'quantitative', scale},
+        },
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].fill).toBe('color');
+      expect(legends[0].stroke).toBe('stroke');
+      expect(legends[0].type).toBeUndefined();
+    });
+
+    it('keeps an explicit symbol type', () => {
+      const model = parseUnitModelWithScale({
+        data,
+        mark: 'rect',
+        encoding: {
+          color: {field: 'v', type: 'quantitative', legend: {type: 'symbol'}},
+          stroke: {field: 'v', type: 'quantitative'},
+        },
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].type).toBe('symbol');
+    });
+
+    it('keeps the symbol legend when the legend also encodes size', () => {
+      const model = parseUnitModelWithScale({
+        data,
+        mark: 'circle',
+        encoding: {
+          color: {field: 'v', type: 'quantitative'},
+          stroke: {field: 'v', type: 'quantitative'},
+          size: {field: 'v', type: 'quantitative'},
+        },
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].size).toBe('size');
+      expect(legends[0].type).toBeUndefined();
+    });
+
+    it('keeps the symbol legend for a discrete field on color and stroke', () => {
+      const model = parseUnitModelWithScale({
+        data,
+        mark: 'rect',
+        encoding: {
+          color: {field: 'v', type: 'nominal'},
+          stroke: {field: 'v', type: 'nominal'},
+        },
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].type).toBeUndefined();
+    });
+
+    it('leaves the type of a single continuous color legend to Vega', () => {
+      const model = parseUnitModelWithScale({
+        data,
+        mark: 'rect',
+        encoding: {
+          color: {field: 'v', type: 'quantitative'},
+        },
+      });
+      model.parseLegends();
+
+      const legends = model.assembleLegends();
+      expect(legends).toHaveLength(1);
+      expect(legends[0].type).toBeUndefined();
+    });
   });
 
   it('layer: groups by child field when shared and unions values from unioned domains', () => {

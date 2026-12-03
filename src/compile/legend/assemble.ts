@@ -1,7 +1,7 @@
 import {Legend as VgLegend, LegendEncode} from 'vega';
 import {Config} from '../../config.js';
 import {LEGEND_SCALE_CHANNELS} from '../../legend.js';
-import {hasDiscreteDomain} from '../../scale.js';
+import {hasDiscreteDomain, isContinuousToContinuous} from '../../scale.js';
 import {isArray} from 'vega-util';
 import {isPrimitive} from '../../util.js';
 import {isDataRefUnionedDomain, isSignalRef, VgDomain, VgEncodeChannel, VgValueRef} from '../../vega.schema.js';
@@ -9,7 +9,7 @@ import {isUnitModel, Model} from '../model.js';
 import * as util from '../../util.js';
 import {LegendComponent} from './component.js';
 import {mergeLegendComponent} from './parse.js';
-import {ScaleChannel} from '../../channel.js';
+import {isColorChannel, ScaleChannel} from '../../channel.js';
 import {assembleDomain} from '../scale/domain.js';
 import * as log from '../../log/index.js';
 
@@ -55,7 +55,7 @@ function getFieldKeyForChannel(model: Model, channel: ScaleChannel): string | un
   return undefined;
 }
 
-type LegendEntry = {channel: ScaleChannel; cmpt: LegendComponent};
+type LegendEntry = {channel: ScaleChannel; channels: ScaleChannel[]; cmpt: LegendComponent};
 
 function legendsAreMergeCompatible(model: Model, channelA: ScaleChannel, channelB: ScaleChannel): boolean {
   if (channelA === channelB) return true;
@@ -145,6 +145,31 @@ function domainsExplicitAndEqual(model: Model, channelA: ScaleChannel, channelB:
 }
 
 /**
+ * Whether a merged legend encodes one continuous color scale as both fill and stroke.
+ *
+ * Each of its channels makes a gradient legend and leaves the type to Vega. Vega only infers a gradient for a legend
+ * with a single scale, so the merged legend would be drawn with symbols. This holds for fill and stroke that use one
+ * scale (a filled and a stroked layer that share `color`), and for two scales that map the data in the same way.
+ */
+function isGradientForFillAndStroke(model: Model, {channels, cmpt}: LegendEntry): boolean {
+  if (cmpt.get('type') !== undefined) {
+    return false;
+  }
+  const scaleProps = LEGEND_SCALE_CHANNELS.filter((prop) => cmpt.get(prop));
+  if (scaleProps.length !== 2 || !cmpt.get('fill') || !cmpt.get('stroke')) {
+    return false;
+  }
+  if (!channels.every((channel) => isColorChannel(channel) && isContinuousToContinuous(model.getScaleType(channel)))) {
+    return false;
+  }
+  const mappings = channels.map((channel) => {
+    const {name: _name, ...mapping} = model.getScaleComponent(channel).combine();
+    return util.hash(mapping);
+  });
+  return util.unique(mappings, util.hash).length === 1;
+}
+
+/**
  * Assemble legends for a model. We group legends by the underlying field used by the encoding.
  *
  * @param model - The model to assemble legends for
@@ -160,7 +185,7 @@ export function assembleLegends(model: Model): VgLegend[] {
     const groupKey = getLegendGroupKey(fieldKey, channel);
 
     if (!legendsByGroup[groupKey]) {
-      legendsByGroup[groupKey] = [{channel, cmpt: legendComponentIndex[channel].clone()}];
+      legendsByGroup[groupKey] = [{channel, channels: [channel], cmpt: legendComponentIndex[channel].clone()}];
       continue;
     }
 
@@ -185,19 +210,25 @@ export function assembleLegends(model: Model): VgLegend[] {
             );
           }
         }
+        existing.channels.push(channel);
         mergedIntoExisting = true;
         break;
       }
     }
     if (!mergedIntoExisting) {
-      legendsByGroup[groupKey].push({channel, cmpt: legendComponentIndex[channel].clone()});
+      legendsByGroup[groupKey].push({channel, channels: [channel], cmpt: legendComponentIndex[channel].clone()});
     }
   }
 
   const legends = util
     .vals(legendsByGroup)
     .flat()
-    .map((entry) => assembleLegend(entry.cmpt, model.config))
+    .map((entry) => {
+      if (isGradientForFillAndStroke(model, entry)) {
+        entry.cmpt.set('type', 'gradient', false);
+      }
+      return assembleLegend(entry.cmpt, model.config);
+    })
     .filter((l) => l !== undefined);
 
   return legends;
