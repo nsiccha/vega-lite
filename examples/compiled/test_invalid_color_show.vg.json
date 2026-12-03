@@ -1151,7 +1151,8 @@
       "gradientLength": {"signal": "clamp(concat_0_childHeight, 64, 200)"},
       "title": "c",
       "encode": {"gradient": {"update": {"opacity": {"value": 0.7}}}},
-      "fill": "color"
+      "fill": "color",
+      "type": "gradient"
     }
   ],
   "config": {"mark": {"tooltip": true}}
