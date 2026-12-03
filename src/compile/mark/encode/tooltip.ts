@@ -89,6 +89,11 @@ export function tooltip(model: UnitModel, opt: {reactiveGeom?: boolean} = {}) {
 
 export type TooltipTuple = {channel: Channel; key: string; value: string; test?: string};
 
+/**
+ * The text between the values of an array, as it is written in an expression string.
+ */
+type ArraySeparator = '\\n' | ' ';
+
 type FilterableTooltipFieldDef = (TypedFieldDef<string> | SecondaryFieldDef<string>) & {
   filter?: TooltipFieldFilter;
 };
@@ -97,7 +102,7 @@ export function tooltipDataTuples(
   encoding: Encoding<string>,
   stack: StackProperties,
   config: Config,
-  {reactiveGeom}: {reactiveGeom?: boolean} = {},
+  {reactiveGeom, arraySeparator}: {reactiveGeom?: boolean; arraySeparator?: ArraySeparator} = {},
 ) {
   const formatConfig = {...config, ...config.tooltipFormat};
   const toSkip = new Set();
@@ -155,7 +160,7 @@ export function tooltipDataTuples(
       }).signal;
     }
 
-    value ??= addLineBreaksToTooltip(fieldDef, formatConfig, expr).signal;
+    value ??= addLineBreaksToTooltip(fieldDef, formatConfig, expr, arraySeparator).signal;
 
     tuples.push({channel, key, value, test});
   }
@@ -266,6 +271,7 @@ function addLineBreaksToTooltip(
   channelDef: Encoding<string>['text' | 'tooltip'],
   config: Config,
   expr: 'datum' | 'datum.datum' = 'datum',
+  arraySeparator: ArraySeparator = '\\n',
 ): VgValueRef {
   if (
     isFieldDef(channelDef) &&
@@ -276,7 +282,7 @@ function addLineBreaksToTooltip(
   ) {
     const fieldString = flatAccessWithDatum(channelDef.field, expr);
     return {
-      signal: `isValid(${fieldString}) ? isArray(${fieldString}) ? join(${fieldString}, '\\n') : ${fieldString} : ""+${fieldString}`,
+      signal: `isValid(${fieldString}) ? isArray(${fieldString}) ? join(${fieldString}, '${arraySeparator}') : ${fieldString} : ""+${fieldString}`,
     };
   }
 

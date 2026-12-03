@@ -67,7 +67,8 @@ export function description(model: UnitModel) {
     return {};
   }
 
-  const data = tooltipDataTuples(encoding, stack, config)
+  // separate the values of arrays with spaces instead of line breaks in aria description
+  const data = tooltipDataTuples(encoding, stack, config, {arraySeparator: ' '})
     // remove internal/private signals from aria description
     .filter(({key}) => !key.startsWith('_'));
 
@@ -83,18 +84,15 @@ export function description(model: UnitModel) {
 }
 
 function ariaDescription(data: TooltipTuple[]) {
-  // replace newlines with spaces in aria description
-  const entries = data.map(({key, value, test}) => ({key, value: value.replaceAll('\\n', ' '), test}));
-
-  if (entries.every(({test}) => !test)) {
-    return entries
+  if (data.every(({test}) => !test)) {
+    return data
       .map(({key, value}, index) => `${stringValue(`${index > 0 ? '; ' : ''}${key}: `)} + (${value})`)
       .join(' + ');
   }
 
   // Prefix every field with a separator and strip the leading separator so that
   // separators only appear between fields that pass their tests.
-  const segments = entries.map(({key, value, test}) => {
+  const segments = data.map(({key, value, test}) => {
     const segment = `${stringValue(`; ${key}: `)} + (${value})`;
     return test ? `((${test}) ? ${segment} : "")` : segment;
   });

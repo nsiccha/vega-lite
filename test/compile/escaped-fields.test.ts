@@ -30,7 +30,7 @@ async function renderedMarks(spec: TopLevelSpec) {
 }
 
 describe('compile with field names that need escaping', () => {
-  const names = ['a.b', 'a[0]', "a'b", 'a"b', 'a\\b', 'a\\.b', 'a\\\\b'];
+  const names = ['a.b', 'a[0]', "a'b", 'a"b', 'a\\b', 'a\\.b', 'a\\\\b', 'a\nb'];
 
   it.each(names)('should position marks by the field named %j', async (name) => {
     const marks = await renderedMarks({
