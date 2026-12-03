@@ -1,4 +1,4 @@
-import {array, isArray, isObject, isString} from 'vega-util';
+import {array, isArray, isObject, isString, stringValue} from 'vega-util';
 import {isArgmaxDef, isArgminDef} from '../../../aggregate.js';
 import {isBinned} from '../../../bin.js';
 import {Channel, getMainRangeChannel, isXorY, RADIUS, THETA, TOOLTIP} from '../../../channel.js';
@@ -27,7 +27,7 @@ import {
 import {StackProperties} from '../../../stack.js';
 import {normalizeTimeUnit} from '../../../timeunit.js';
 import {isDiscrete} from '../../../type.js';
-import {hasProperty, logicalExpr} from '../../../util.js';
+import {flatAccessWithDatum, hasProperty, logicalExpr} from '../../../util.js';
 import {isSignalRef, VgValueRef} from '../../../vega.schema.js';
 import {getMarkPropOrConfig} from '../../common.js';
 import {binFormatExpression, formatSignalRef} from '../../format.js';
@@ -115,7 +115,7 @@ export function tooltipDataTuples(
         };
 
     const title = fieldDef.title || defaultTitle(fieldDef, formatConfig);
-    const key = array(title).join(', ').replaceAll(/"/g, '\\"');
+    const key = array(title).join(', ');
 
     let value: string;
 
@@ -236,7 +236,7 @@ export function tooltipRefForEncoding(
     return undefined;
   }
 
-  const objectExpr = ({key, value}: TooltipTuple) => `{"${key}": ${value}}`;
+  const objectExpr = ({key, value}: TooltipTuple) => `{${stringValue(key)}: ${value}}`;
   if (tuples.some(({test}) => !!test)) {
     if (tuples.length === 1) {
       return {signal: `(${tuples[0].test}) ? ${objectExpr(tuples[0])} : null`};
@@ -255,7 +255,7 @@ export function tooltipRefForEncoding(
     return {signal: value};
   }
 
-  const keyValues = tuples.map(({key, value}) => `"${key}": ${value}`);
+  const keyValues = tuples.map(({key, value}) => `${stringValue(key)}: ${value}`);
   return {signal: `{${keyValues.join(', ')}}`};
 }
 
@@ -274,7 +274,7 @@ function addLineBreaksToTooltip(
     !getFormatMixins(channelDef).format &&
     !getFormatMixins(channelDef).formatType
   ) {
-    const fieldString = `${expr}["${channelDef.field}"]`;
+    const fieldString = flatAccessWithDatum(channelDef.field, expr);
     return {
       signal: `isValid(${fieldString}) ? isArray(${fieldString}) ? join(${fieldString}, '\\n') : ${fieldString} : ""+${fieldString}`,
     };

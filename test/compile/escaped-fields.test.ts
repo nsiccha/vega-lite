@@ -65,6 +65,53 @@ describe('compile with field names that need escaping', () => {
     expect(spec.axes.filter((axis) => axis.title).map((axis) => axis.title)).toEqual([name, 'b']);
   });
 
+  it.each(names)('should show the field named %j in tooltips and descriptions', async (name) => {
+    const marks = await renderedMarks({
+      data: {
+        values: [
+          {[name]: 1, b: 3},
+          {[name]: 2, b: 4},
+        ],
+      },
+      mark: {type: 'point', tooltip: true},
+      encoding: {
+        x: {field: escapeFieldName(name), type: 'quantitative'},
+        y: {field: 'b', type: 'quantitative'},
+      },
+    });
+
+    expect(marks.map((item) => item.tooltip)).toEqual([
+      {[name]: '1', b: '3'},
+      {[name]: '2', b: '4'},
+    ]);
+    expect(marks.map((item) => item.description)).toEqual([`${name}: 1; b: 3`, `${name}: 2; b: 4`]);
+  });
+
+  it.each(names)('should show the values of the nominal field named %j in tooltips and descriptions', async (name) => {
+    const marks = await renderedMarks({
+      data: {values: [{[name]: ['first', 'second']}]},
+      mark: {type: 'point', tooltip: true},
+      encoding: {color: {field: escapeFieldName(name), type: 'nominal'}},
+    });
+
+    expect(marks.map((item) => item.tooltip)).toEqual([{[name]: 'first\nsecond'}]);
+    expect(marks.map((item) => item.description)).toEqual([`${name}: first second`]);
+  });
+
+  it.each(['say "hi"', 'a\\b', 'line1\nline2'])(
+    'should show the title %j in tooltips and descriptions',
+    async (title) => {
+      const marks = await renderedMarks({
+        data: {values: [{a: 1}]},
+        mark: {type: 'point', tooltip: true},
+        encoding: {x: {field: 'a', type: 'quantitative', title}},
+      });
+
+      expect(marks.map((item) => item.tooltip)).toEqual([{[title]: '1'}]);
+      expect(marks.map((item) => item.description)).toEqual([`${title}: 1`]);
+    },
+  );
+
   it.each(['regression', 'loess'] as const)(
     'should read the default output of %s with the references of its input fields',
     async (transform) => {

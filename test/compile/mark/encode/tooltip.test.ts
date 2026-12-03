@@ -316,6 +316,34 @@ describe('compile/mark/encode/tooltip', () => {
           '{"\\"baz\\"": isValid(datum["Foobar"]) ? isArray(datum["Foobar"]) ? join(datum["Foobar"], \'\\n\') : datum["Foobar"] : ""+datum["Foobar"]}',
       });
     });
+
+    it('generates keys as string literals for titles with backslashes and line breaks', () => {
+      const model = parseUnitModelWithScaleAndLayoutSize({
+        mark: {type: 'point', tooltip: true},
+        encoding: {
+          x: {field: 'Foo', type: 'quantitative', title: 'a\\b\nc'},
+        },
+      });
+      const props = tooltip(model);
+      expect(props.tooltip).toEqual({
+        signal: '{"a\\\\b\\nc": format(datum["Foo"], "")}',
+      });
+    });
+
+    it('generates keys and values for fields with escaped characters', () => {
+      const model = parseUnitModelWithScaleAndLayoutSize({
+        mark: {type: 'point', tooltip: true},
+        encoding: {
+          x: {field: 'a\\"b', type: 'quantitative'},
+          color: {field: 'c\\.d', type: 'nominal'},
+        },
+      });
+      const props = tooltip(model);
+      expect(props.tooltip).toEqual({
+        signal:
+          '{"a\\"b": format(datum["a\\"b"], ""), "c.d": isValid(datum["c.d"]) ? isArray(datum["c.d"]) ? join(datum["c.d"], \'\\n\') : datum["c.d"] : ""+datum["c.d"]}',
+      });
+    });
   });
 
   describe('tooltipForEncoding', () => {

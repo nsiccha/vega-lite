@@ -183,6 +183,26 @@ describe('compile/mark/encoding/aria', () => {
     });
   });
 
+  it('generates titles in the description as string literals', () => {
+    const model = parseUnitModelWithScaleAndLayoutSize({
+      mark: 'point',
+      encoding: {
+        x: {field: 'a\\"b', type: 'quantitative'},
+        y: {field: 'c', type: 'quantitative', title: 'd\\e'},
+      },
+      data: {values: []},
+    });
+
+    expect(aria(model)).toEqual({
+      description: {
+        signal: '"a\\"b: " + (format(datum["a\\"b"], "")) + "; d\\\\e: " + (format(datum["c"], ""))',
+      },
+      ariaRoleDescription: {
+        value: 'point',
+      },
+    });
+  });
+
   it('omits a filtered tooltip field from the generated description when its predicate fails', () => {
     const model = parseUnitModelWithScaleAndLayoutSize({
       mark: 'bar',

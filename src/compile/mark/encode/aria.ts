@@ -1,4 +1,4 @@
-import {hasOwnProperty} from 'vega-util';
+import {hasOwnProperty, stringValue} from 'vega-util';
 import {getMarkPropOrConfig, signalOrValueRef} from '../../common.js';
 import {VG_MARK_INDEX} from './../../../vega.schema.js';
 import {UnitModel} from './../../unit.js';
@@ -87,13 +87,15 @@ function ariaDescription(data: TooltipTuple[]) {
   const entries = data.map(({key, value, test}) => ({key, value: value.replaceAll('\\n', ' '), test}));
 
   if (entries.every(({test}) => !test)) {
-    return entries.map(({key, value}, index) => `"${index > 0 ? '; ' : ''}${key}: " + (${value})`).join(' + ');
+    return entries
+      .map(({key, value}, index) => `${stringValue(`${index > 0 ? '; ' : ''}${key}: `)} + (${value})`)
+      .join(' + ');
   }
 
   // Prefix every field with a separator and strip the leading separator so that
   // separators only appear between fields that pass their tests.
   const segments = entries.map(({key, value, test}) => {
-    const segment = `"; ${key}: " + (${value})`;
+    const segment = `${stringValue(`; ${key}: `)} + (${value})`;
     return test ? `((${test}) ? ${segment} : "")` : segment;
   });
   return `slice(${segments.join(' + ')}, 2)`;
