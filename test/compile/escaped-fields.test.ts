@@ -51,4 +51,48 @@ describe('compile with field names that need escaping', () => {
     expect(marks.every((item) => Number.isFinite(item.x) && Number.isFinite(item.y))).toBe(true);
     expect(marks[0].x).not.toEqual(marks[1].x);
   });
+
+  it.each(['regression', 'loess'] as const)(
+    'should read the default output of %s with the references of its input fields',
+    async (transform) => {
+      const x = 'x.a';
+      const y = 'y[0]';
+      const marks = await renderedMarks({
+        data: {values: [1, 2, 3, 4].map((v) => ({[x]: v, [y]: 2 * v}))},
+        transform: [{[transform]: escapeFieldName(y), on: escapeFieldName(x)} as any],
+        mark: {type: 'point', aria: false},
+        encoding: {
+          x: {field: escapeFieldName(x), type: 'quantitative'},
+          y: {field: escapeFieldName(y), type: 'quantitative'},
+        },
+      });
+
+      expect(marks.length).toBeGreaterThan(1);
+      for (const item of marks) {
+        expect(item.datum[y]).toBeCloseTo(2 * item.datum[x]);
+        expect(Number.isFinite(item.x) && Number.isFinite(item.y)).toBe(true);
+      }
+    },
+  );
+
+  it('should read the default output of flatten with the reference of its input field', async () => {
+    const name = 'a.b';
+    const marks = await renderedMarks({
+      data: {
+        values: [
+          {[name]: [1, 2], b: 3},
+          {[name]: [3], b: 4},
+        ],
+      },
+      transform: [{flatten: [escapeFieldName(name)]}],
+      mark: {type: 'point', aria: false},
+      encoding: {
+        x: {field: escapeFieldName(name), type: 'quantitative'},
+        y: {field: 'b', type: 'quantitative'},
+      },
+    });
+
+    expect(marks.map((item) => item.datum[name])).toEqual([1, 2, 3]);
+    expect(marks.every((item) => Number.isFinite(item.x) && Number.isFinite(item.y))).toBe(true);
+  });
 });

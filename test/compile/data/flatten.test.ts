@@ -29,6 +29,19 @@ describe('compile/data/flatten', () => {
         });
       });
 
+      it('should name the default "as" fields without the escapes of the field references', () => {
+        const transform: Transform = {
+          flatten: ['a\\.b', 'c'],
+        };
+        const flatten = new FlattenTransformNode(null, transform);
+        expect(flatten.assemble()).toEqual({
+          type: 'flatten',
+          fields: ['a\\.b', 'c'],
+          as: ['a.b', 'c'],
+        });
+        expect(flatten.producedFields()).toEqual(new Set(['a.b', 'c']));
+      });
+
       it('should handle partial "as" field', () => {
         const transform: Transform = {
           flatten: ['a', 'b'],

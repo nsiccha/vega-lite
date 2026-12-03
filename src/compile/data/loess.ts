@@ -1,6 +1,6 @@
 import {LoessTransform as VgLoessTransform} from 'vega';
 import {LoessTransform} from '../../transform.js';
-import {duplicate, hash} from '../../util.js';
+import {duplicate, hash, removePathFromField} from '../../util.js';
 import {DataFlowNode} from './dataflow.js';
 
 /**
@@ -18,7 +18,11 @@ export class LoessTransformNode extends DataFlowNode {
     super(parent);
     this.transform = duplicate(transform); // duplicate to prevent side effects
     const specifiedAs = this.transform.as ?? [undefined, undefined];
-    this.transform.as = [specifiedAs[0] ?? transform.on, specifiedAs[1] ?? transform.loess];
+    // Output fields are named like the input fields, without the escapes of the field references.
+    this.transform.as = [
+      specifiedAs[0] ?? removePathFromField(transform.on),
+      specifiedAs[1] ?? removePathFromField(transform.loess),
+    ];
   }
 
   public dependentFields() {

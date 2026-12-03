@@ -1,6 +1,6 @@
 import type {FlattenTransform as VgFlattenTransform} from 'vega';
 import {FlattenTransform} from '../../transform.js';
-import {duplicate, hash} from '../../util.js';
+import {duplicate, hash, removePathFromField} from '../../util.js';
 import {DataFlowNode} from './dataflow.js';
 
 /**
@@ -18,7 +18,8 @@ export class FlattenTransformNode extends DataFlowNode {
     super(parent);
     this.transform = duplicate(transform); // duplicate to prevent side effects
     const {flatten, as = []} = this.transform;
-    this.transform.as = flatten.map((f, i) => as[i] ?? f);
+    // Output fields are named like the input fields, without the escapes of the field references.
+    this.transform.as = flatten.map((f, i) => as[i] ?? removePathFromField(f));
   }
 
   public dependentFields() {

@@ -38,6 +38,22 @@ describe('compile/data/fold', () => {
       });
     });
 
+    it('should name the default "as" fields without the escapes of the field references', () => {
+      const transform: Transform = {
+        loess: 'y\\[0\\]',
+        on: 'x\\.a',
+      };
+
+      const loess = new LoessTransformNode(null, transform);
+      expect(loess.assemble()).toEqual({
+        type: 'loess',
+        x: 'x\\.a',
+        y: 'y\\[0\\]',
+        as: ['x.a', 'y[0]'],
+      });
+      expect(loess.producedFields()).toEqual(new Set(['x.a', 'y[0]']));
+    });
+
     it('should handle partial "as" field', () => {
       const transform: Transform = {
         loess: 'y',

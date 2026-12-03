@@ -44,6 +44,22 @@ describe('compile/data/fold', () => {
       });
     });
 
+    it('should name the default "as" fields without the escapes of the field references', () => {
+      const transform: Transform = {
+        regression: 'y\\[0\\]',
+        on: 'x\\.a',
+      };
+
+      const regression = new RegressionTransformNode(null, transform);
+      expect(regression.assemble()).toEqual({
+        type: 'regression',
+        x: 'x\\.a',
+        y: 'y\\[0\\]',
+        as: ['x.a', 'y[0]'],
+      });
+      expect(regression.producedFields()).toEqual(new Set(['x.a', 'y[0]']));
+    });
+
     it('should handle partial "as" field', () => {
       const transform: Transform = {
         regression: 'y',
