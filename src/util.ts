@@ -329,7 +329,7 @@ export function unescapeSingleQuoteAndPathDot(escapedPath: string) {
 }
 
 function escapePathAccess(string: string) {
-  return string.replace(/(\[|\]|\.|'|")/g, '\\$1');
+  return string.replace(/(\\|\[|\]|\.|'|")/g, '\\$1');
 }
 
 /**

@@ -948,6 +948,8 @@ export function functionalTitleFormatter(fieldDef: FieldDefBase<string>) {
 }
 
 export const defaultTitleFormatter: FieldTitleFormatter = (fieldDef: FieldDefBase<string>, config: Config) => {
+  // Field references carry access-path escapes; display titles are literal text.
+  fieldDef = {...fieldDef, ...(fieldDef.field !== undefined ? {field: fieldDef.field.replace(/\\(.)/gs, '$1')} : {})};
   switch (config.fieldTitle) {
     case 'plain':
       return fieldDef.field;
