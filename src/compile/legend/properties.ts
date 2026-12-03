@@ -66,9 +66,11 @@ export const legendRules: {
 
   title: ({fieldOrDatumDef, config}) => fieldDefTitle(fieldOrDatumDef, config, {allowDisabling: true}),
 
-  type: ({legendType, scaleType, channel}) => {
+  type: ({legend, legendType, scaleType, channel}) => {
     if (isColorChannel(channel) && isContinuousToContinuous(scaleType)) {
-      if (legendType === 'gradient') {
+      // Vega only infers a gradient for a legend with a single scale. Keep a gradient that the spec asks for,
+      // so that it survives a merge with the legend of another channel or layer.
+      if (legendType === 'gradient' && legend.type === undefined) {
         return undefined;
       }
     } else if (legendType === 'symbol') {

@@ -126,6 +126,82 @@ describe('legend/assemble', () => {
     expect(legends[0].encode.symbols.update?.fill).toBeUndefined();
   });
 
+  it('keeps an explicit gradient type for a legend with fill and stroke', () => {
+    const model = parseUnitModelWithScale({
+      data: {
+        values: [
+          {a: 'A', b: 28},
+          {a: 'B', b: 55},
+        ],
+      },
+      mark: 'rect',
+      encoding: {
+        x: {field: 'a', type: 'ordinal'},
+        color: {field: 'b', type: 'quantitative', legend: {type: 'gradient'}},
+        stroke: {field: 'b', type: 'quantitative'},
+      },
+    });
+
+    model.parseLegends();
+
+    const legends = model.assembleLegends();
+    expect(legends).toHaveLength(1);
+    expect(legends[0].fill).toBe('color');
+    expect(legends[0].stroke).toBe('stroke');
+    expect(legends[0].type).toBe('gradient');
+  });
+
+  it('layer: keeps an explicit gradient type for a legend with fill and stroke', () => {
+    const model = parseLayerModel({
+      data: {values: [{c: 1}, {c: 2}]},
+      layer: [
+        {
+          mark: 'line',
+          encoding: {
+            color: {field: 'c', type: 'quantitative', legend: {type: 'gradient'}},
+          },
+        },
+        {
+          mark: 'circle',
+          encoding: {
+            color: {field: 'c', type: 'quantitative'},
+          },
+        },
+      ],
+    });
+
+    model.parseScale();
+    model.parseLegends();
+
+    const legends = model.assembleLegends();
+    expect(legends).toHaveLength(1);
+    expect(legends[0].fill).toBe('color');
+    expect(legends[0].stroke).toBe('color');
+    expect(legends[0].type).toBe('gradient');
+  });
+
+  it('keeps an explicit symbol type for a continuous color scale', () => {
+    const model = parseUnitModelWithScale({
+      data: {
+        values: [
+          {a: 'A', b: 28},
+          {a: 'B', b: 55},
+        ],
+      },
+      mark: 'rect',
+      encoding: {
+        x: {field: 'a', type: 'ordinal'},
+        color: {field: 'b', type: 'quantitative', legend: {type: 'symbol'}},
+      },
+    });
+
+    model.parseLegends();
+
+    const legends = model.assembleLegends();
+    expect(legends).toHaveLength(1);
+    expect(legends[0].type).toBe('symbol');
+  });
+
   it('sets aria to false if set in config', () => {
     const model = parseUnitModelWithScale({
       mark: 'point',

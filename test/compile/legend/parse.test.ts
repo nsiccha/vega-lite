@@ -197,6 +197,27 @@ describe('compile/legend', () => {
         expect(model.legend(channel)).toBeUndefined();
       });
     });
+
+    it('should omit the inferred gradient type and keep an explicit one', () => {
+      const inferred = parseUnitModelWithScale({
+        mark: 'point',
+        encoding: {
+          color: {field: 'a', type: 'quantitative'},
+        },
+      });
+      expect(parseLegendForChannel(inferred, COLOR).get('type')).toBeUndefined();
+
+      const explicit = parseUnitModelWithScale({
+        mark: 'point',
+        encoding: {
+          color: {field: 'a', type: 'quantitative', legend: {type: 'gradient'}},
+        },
+      });
+      expect(parseLegendForChannel(explicit, COLOR).getWithExplicit('type')).toEqual({
+        value: 'gradient',
+        explicit: true,
+      });
+    });
   });
 
   describe('parseNonUnitLegend()', () => {
@@ -257,6 +278,29 @@ describe('compile/legend', () => {
       expect(model.component.legends.color).toBeTruthy();
       expect(model.children[0].component.legends.color).toBeUndefined();
       expect(model.children[1].component.legends.color).toBeUndefined();
+    });
+
+    it('should keep an explicit gradient type when merging with the legend of another layer', () => {
+      const model = parseLayerModel({
+        data: {values: [{c: 1}, {c: 2}]},
+        layer: [
+          {
+            mark: 'line',
+            encoding: {
+              color: {field: 'c', type: 'quantitative', legend: {type: 'gradient'}},
+            },
+          },
+          {
+            mark: 'circle',
+            encoding: {
+              color: {field: 'c', type: 'quantitative'},
+            },
+          },
+        ],
+      });
+      model.parseScale();
+      model.parseLegends();
+      expect(model.component.legends.color.getWithExplicit('type')).toEqual({value: 'gradient', explicit: true});
     });
   });
 });
