@@ -60,11 +60,16 @@ export function symbols(
 
   const opacity = symbolOpacity === undefined ? (getMaxValue(encoding.opacity) ?? markDef.opacity) : undefined;
 
+  const fillDef = encoding.fill ?? (filled ? encoding.color : undefined);
+  const strokeDef = encoding.stroke ?? (!filled ? encoding.color : undefined);
+  const hasFieldRef = (ref: unknown) =>
+    hasProperty(ref, 'field') || (isArray(ref) && ref.some((entry) => hasProperty(entry, 'field')));
+
   if (out.fill) {
     // for fill legend, we don't want any fill in symbol
     if (channel === 'fill' || (filled && channel === COLOR)) {
       delete out.fill;
-    } else if (hasProperty(out.fill, 'field')) {
+    } else if (hasProperty(out.fill, 'field') || (isArray(out.fill) && !isValueDef(fillDef) && hasFieldRef(out.fill))) {
       // For others, set fill to some opaque value (or nothing if a color is already set)
       if (symbolFillColor) {
         delete out.fill;
@@ -73,7 +78,7 @@ export function symbols(
         out.fillOpacity = signalOrValueRef(opacity ?? 1);
       }
     } else if (isArray(out.fill)) {
-      const fill = getFirstConditionValue(encoding.fill ?? encoding.color) ?? markDef.fill ?? (filled && markDef.color);
+      const fill = getFirstConditionValue(fillDef) ?? markDef.fill ?? (filled && markDef.color);
       if (fill) {
         out.fill = signalOrValueRef(fill) as ColorValueRef;
       }
@@ -83,12 +88,16 @@ export function symbols(
   if (out.stroke) {
     if (channel === 'stroke' || (!filled && channel === COLOR)) {
       delete out.stroke;
-    } else if (hasProperty(out.stroke, 'field') || symbolStrokeColor) {
+    } else if (
+      hasProperty(out.stroke, 'field') ||
+      (isArray(out.stroke) && !isValueDef(strokeDef) && hasFieldRef(out.stroke)) ||
+      symbolStrokeColor
+    ) {
       // For others, remove stroke field
       delete out.stroke;
     } else if (isArray(out.stroke)) {
       const stroke = getFirstDefined<string | Gradient | SignalRef>(
-        getFirstConditionValue<string | Gradient>(encoding.stroke || encoding.color),
+        getFirstConditionValue<string | Gradient>(strokeDef),
         markDef.stroke,
         filled ? markDef.color : undefined,
       );
