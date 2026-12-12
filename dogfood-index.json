@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "prepared_at": "2026-12-12T21:39:34Z",
+  "line": {
+    "repo": "nsiccha/vega-lite",
+    "ref": "dogfood",
+    "sha": "a9564ffcbf5b8f6a187217018f9435c84b5b0821"
+  },
+  "upstream": {
+    "repo": "vega/vega-lite",
+    "ref": "main",
+    "sha": "3b5f5d4c3f084420d8abbbfc7a8dd5bdbf7b1adc"
+  },
+  "problems": [
+    {
+      "id": "paint-legends",
+      "title": "Keep continuous fill and stroke legends",
+      "summary": "Continuous paint channels can lose their legends when compiled. The repair preserves the scale and its guide.",
+      "role": "fix",
+      "upstream_refs": [
+        {
+          "url": "https://github.com/vega/vega-lite/issues/6258",
+          "relation": "reports"
+        },
+        {
+          "url": "https://github.com/vega/vega-lite/pull/9894",
+          "relation": "related"
+        }
+      ],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "0878c99f5afba15e10b1a34ae1109273a5acfa0a",
+          "432ea246b36a77161ee5bc351c129014abe6ea79"
+        ],
+        "commits": [],
+        "why_together": "The generated JavaScript is the distributed version of the compiler correction."
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "a9564ffcbf5b8f6a187217018f9435c84b5b0821",
+          "tests": [
+            "SVG rendering with the distributed browser bundle"
+          ],
+          "result": "passed",
+          "detail": "Matching continuous paint channels rendered one gradient. Five escaped field names produced distinct x positions."
+        },
+        {
+          "base": "9c09531c6a237166ac0a95043da702761070cf6f",
+          "tests": [
+            "Gradient legends",
+            "Literal field names",
+            "Region selection",
+            "Rebuilt UMD bundle SVG smoke tests"
+          ],
+          "result": "passed",
+          "detail": "59 focused compiler tests and seven rendering checks passed on a local integration build. This build has not replaced the distributed bundle."
+        },
+        {
+          "base": "3b5f5d4c3f084420d8abbbfc7a8dd5bdbf7b1adc",
+          "tests": [
+            "Regenerated region schema",
+            "Chrome SVG pointer selection, clear and console checks"
+          ],
+          "result": "failed",
+          "detail": "Testing upstream #9723 with both repairs, the schema accepted the region example. The lasso selected only the enclosed point and cleared. The initial global brush emitted invalid path data d=\"[]\". This affects the trial integration only."
+        }
+      ]
+    },
+    {
+      "id": "literal-fields",
+      "title": "Preserve literal field names",
+      "summary": "A literal field containing path syntax can be interpreted as a nested lookup. Compilation and guides must agree on escaping.",
+      "role": "fix",
+      "upstream_refs": [
+        {
+          "url": "https://github.com/vega/vega-lite/issues/7422",
+          "relation": "related"
+        },
+        {
+          "url": "https://github.com/vega/vega-lite/issues/4965",
+          "relation": "related"
+        }
+      ],
+      "draft": {
+        "title": "Escaped field names with backslashes, quotes or newlines break tooltips, descriptions and regression/loess output",
+        "body": "## Bug Description\n\nThe [field documentation](https://vega.github.io/vega-lite/docs/field.html) says that dots and brackets in a field name can be escaped (`\"a\\\\.b\"`, `\"a\\\\[0\\\\]\"`) so that the name is read as one literal key. Positions and scales handle this, but several other parts of the compiler build expressions from the field name or title by plain string interpolation, and they fail for some names. Checked with the released `vega-lite@6.5.0` bundle and `vega@6.4.2` in Node.\n\nAll examples use this spec, with `<key>` as the data key and `<field>` as the same name with a backslash before every dot, bracket, quote and backslash:\n\n```json\n{\n  \"data\": {\"values\": [{\"<key>\": 1, \"y\": 3}, {\"<key>\": 2, \"y\": 4}]},\n  \"mark\": {\"type\": \"point\", \"tooltip\": true},\n  \"encoding\": {\n    \"x\": {\"field\": \"<field>\", \"type\": \"quantitative\"},\n    \"y\": {\"field\": \"y\", \"type\": \"quantitative\"}\n  }\n}\n```\n\n| data key | `field` as written in JSON | result |\n| --- | --- | --- |\n| `a.b` | `a\\\\.b` | works |\n| `a[0]` | `a\\\\[0\\\\]` | works |\n| `a'b` | `a\\\\'b` | works |\n| `a\"b` | `a\\\\\\\"b` | compiles; Vega throws `Expression parse error` on the tooltip expression `{\"a\\\\\"b\": format(datum[\"a\\\"b\"], \"\"), …}` |\n| `a` + newline + `b` | same as the key | compiles; Vega throws `Expression parse error`, the tooltip key contains a raw newline |\n| `a\\b` | `a\\\\\\\\b` | no error, but both points get a non-finite `x` |\n| `a\\.b` | `a\\\\\\\\\\\\.b` | Vega throws `TypeError: Cannot read properties of undefined (reading 'b')` |\n\nThree related cases:\n\n1. **Explicit titles.** A title with a backslash, a double quote or a newline, for example `\"title\": \"a\\\\b \\\"quoted\\\"\\nnext\"` on a channel that also appears in the tooltip, gives `Expression parse error: ({\"a\\b \\\"quoted\\\"` … `\": format(datum[\"x\"], \"\")})`.\n2. **Regression and loess defaults.** With `{\"regression\": \"value\\\\[0\\\\]\", \"on\": \"x\\\\.y\"}` and no `as`, the compiled transform is `{\"type\": \"regression\", \"x\": \"x\\\\.y\", \"y\": \"value\\\\[0\\\\]\", \"as\": [\"x\\\\.y\", \"value\\\\[0\\\\]\"]}`. The output columns are named with the escaped text, so an encoding that reads the same escaped fields finds nothing and no marks are drawn. `loess` behaves the same.\n3. **Backslash escaping.** `escapePathAccess` in `src/util.ts` escapes brackets, dots and quotes but not the backslash itself, so a literal backslash cannot round-trip through `replacePathInField`.\n\nThe axis title showing the escaped text is already reported in #7422, and bracket handling in #4965. This issue is about the cases above, for which no existing report turned up.\n\n## Where it comes from\n\n- `src/compile/mark/encode/tooltip.ts` builds object keys as `` `\"${key}\": ${value}` `` after replacing only `\"`, and reads nominal values with `` `${expr}[\"${channelDef.field}\"]` `` instead of `vgField`.\n- `src/compile/mark/encode/aria.ts` builds the description the same way.\n- `src/compile/data/regression.ts` and `loess.ts` default `as` to the escaped `on`/`regression` strings rather than the literal names.\n- `src/util.ts` `escapePathAccess` does not include `\\\\` in its character class.\n\n## A possible fix\n\nUsing `stringValue` from `vega-util` for keys and titles, `vgField` for the nominal tooltip accessor, `removePathFromField` for the default `as` names and adding the backslash to `escapePathAccess` makes all rows of the table render, with tooltip and description equal to the literal key. This is [one commit](https://github.com/nsiccha/vega-lite/commit/d5e46a1859151ae87189902cd5e3e4bf4f640d2e) with a test file covering nine literal names; six compiled example specs change with it. A pull request can follow if that is welcome, split into the tooltip and transform parts if preferred.\n\n<details>\n  <summary><h2>Checklist</h2></summary>\n\n- [x] I checked for duplicate issues.\n\n</details>\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "d5e46a1859151ae87189902cd5e3e4bf4f640d2e",
+          "a9564ffcbf5b8f6a187217018f9435c84b5b0821"
+        ],
+        "commits": [],
+        "why_together": "The generated JavaScript is the distributed version of the compiler correction."
+      },
+      "depends_on": [
+        "paint-legends"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "a9564ffcbf5b8f6a187217018f9435c84b5b0821",
+          "tests": [
+            "SVG rendering with the distributed browser bundle"
+          ],
+          "result": "passed",
+          "detail": "Matching continuous paint channels rendered one gradient. Five escaped field names produced distinct x positions."
+        },
+        {
+          "base": "9c09531c6a237166ac0a95043da702761070cf6f",
+          "tests": [
+            "Gradient legends",
+            "Literal field names",
+            "Region selection",
+            "Rebuilt UMD bundle SVG smoke tests"
+          ],
+          "result": "passed",
+          "detail": "59 focused compiler tests and seven rendering checks passed on a local integration build. This build has not replaced the distributed bundle."
+        },
+        {
+          "base": "3b5f5d4c3f084420d8abbbfc7a8dd5bdbf7b1adc",
+          "tests": [
+            "Regenerated region schema",
+            "Chrome SVG pointer selection, clear and console checks"
+          ],
+          "result": "failed",
+          "detail": "Testing upstream #9723 with both repairs, the schema accepted the region example. The lasso selected only the enclosed point and cleared. The initial global brush emitted invalid path data d=\"[]\". This affects the trial integration only."
+        }
+      ]
+    }
+  ]
+}
