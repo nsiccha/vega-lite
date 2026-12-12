@@ -39,15 +39,20 @@ describe('region selections at runtime', () => {
     }
   });
 
-  it('should clear out stored extents', async () => {
+  it('should render a valid global brush before selection and after clearing', async () => {
     const view = await embed(getSpec('unit', 0, {type}));
     const hit = hits.circle[0];
+
+    const brush = document.querySelector('.sel_brush path');
+    expect(brush.getAttribute('d')).toBe('');
 
     let store = await circleRegion(view, hit.id);
     expect(store).toHaveLength(hit.count);
 
     store = await clearRegion(view, hits.circle_clear[0].id);
     expect(store).toHaveLength(0);
+    // Clearing by pointer can leave a valid move command at the click position.
+    expect(brush.getAttribute('d')).toMatch(/^(M|$)/);
 
     await expectMatchFileSnapshot(view, `region/unit/clear_0`);
   });

@@ -105,7 +105,7 @@ describe('Region selections (compile)', () => {
                 test: `lasso${SCREEN_PATH}.length && (${store}.length ? ${store}[0].unit === ${unitName(model)} : true)`,
                 ...path,
               },
-              {value: '[]'},
+              {value: ''},
             ],
           },
         },

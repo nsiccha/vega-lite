@@ -99,7 +99,7 @@ const region: SelectionCompiler<'region'> = {
                       ...path,
                     },
                     {
-                      value: '[]',
+                      value: '',
                     },
                   ]
                 : path,
