@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "prepared_at": "2026-12-19T21:36:46Z",
+  "prepared_at": "2026-12-19T23:20:00Z",
   "line": {
     "repo": "nsiccha/vega-lite",
     "ref": "dogfood",
-    "sha": "c71888e73af0168c12e35d96e12051e15dbf6652"
+    "sha": "b4f801603a16b522856a0f1fd14ff521b33a37ad"
   },
   "upstream": {
     "repo": "vega/vega-lite",
@@ -40,7 +40,7 @@
       "requires": [],
       "validation": [
         {
-          "base": "124fcc0198caadab6d9368084007ae1d2ec132e4",
+          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
           "tests": [
             "Unit tests",
             "Example and schema tests",
@@ -48,16 +48,16 @@
             "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "3,434 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "c71888e73af0168c12e35d96e12051e15dbf6652",
+          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
           "tests": [
-            "Render five maintained cases in Chrome",
+            "Render six maintained cases in Chrome",
             "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "Both distributed bundle formats rendered the maintained cases. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     },
@@ -95,7 +95,7 @@
       "requires": [],
       "validation": [
         {
-          "base": "124fcc0198caadab6d9368084007ae1d2ec132e4",
+          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
           "tests": [
             "Unit tests",
             "Example and schema tests",
@@ -103,16 +103,16 @@
             "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "3,434 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "c71888e73af0168c12e35d96e12051e15dbf6652",
+          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
           "tests": [
-            "Render five maintained cases in Chrome",
+            "Render six maintained cases in Chrome",
             "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "Both distributed bundle formats rendered the maintained cases. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     },
@@ -137,7 +137,7 @@
       "requires": [],
       "validation": [
         {
-          "base": "124fcc0198caadab6d9368084007ae1d2ec132e4",
+          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
           "tests": [
             "Unit tests",
             "Example and schema tests",
@@ -145,16 +145,16 @@
             "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "3,434 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "c71888e73af0168c12e35d96e12051e15dbf6652",
+          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
           "tests": [
-            "Render five maintained cases in Chrome",
+            "Render six maintained cases in Chrome",
             "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "Both distributed bundle formats rendered the maintained cases. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     },
@@ -185,7 +185,7 @@
       "requires": [],
       "validation": [
         {
-          "base": "124fcc0198caadab6d9368084007ae1d2ec132e4",
+          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
           "tests": [
             "Unit tests",
             "Example and schema tests",
@@ -193,16 +193,58 @@
             "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "3,434 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "c71888e73af0168c12e35d96e12051e15dbf6652",
+          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
           "tests": [
-            "Render five maintained cases in Chrome",
+            "Render six maintained cases in Chrome",
             "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "Both distributed bundle formats rendered the maintained cases. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+        }
+      ]
+    },
+    {
+      "id": "flatten-field-names",
+      "title": "Name flattened outputs after the literal field",
+      "summary": "A flatten transform without explicit output names kept the escapes of its field reference in the output name. Charts of a field whose name contains a dot, bracket, quote or backslash then read the original arrays instead of the flattened values.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "96cacea8f2937d40b018c5b8b570fe5458f90764",
+          "b4f801603a16b522856a0f1fd14ff521b33a37ad"
+        ],
+        "commits": [],
+        "why_together": "The generated JavaScript is the distributed version of the compiler correction."
+      },
+      "depends_on": [
+        "literal-fields"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
+          "tests": [
+            "Unit tests",
+            "Example and schema tests",
+            "Compiled examples",
+            "Browser runtime tests"
+          ],
+          "result": "passed",
+          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+        },
+        {
+          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
+          "tests": [
+            "Render six maintained cases in Chrome",
+            "Lasso selection and clear in Chrome"
+          ],
+          "result": "passed",
+          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     }
