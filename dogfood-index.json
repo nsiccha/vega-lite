@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "prepared_at": "2026-12-12T21:39:34Z",
+  "prepared_at": "2026-12-19T21:36:46Z",
   "line": {
     "repo": "nsiccha/vega-lite",
     "ref": "dogfood",
-    "sha": "a9564ffcbf5b8f6a187217018f9435c84b5b0821"
+    "sha": "c71888e73af0168c12e35d96e12051e15dbf6652"
   },
   "upstream": {
     "repo": "vega/vega-lite",
@@ -40,32 +40,24 @@
       "requires": [],
       "validation": [
         {
-          "base": "a9564ffcbf5b8f6a187217018f9435c84b5b0821",
+          "base": "124fcc0198caadab6d9368084007ae1d2ec132e4",
           "tests": [
-            "SVG rendering with the distributed browser bundle"
+            "Unit tests",
+            "Example and schema tests",
+            "Compiled examples",
+            "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "Matching continuous paint channels rendered one gradient. Five escaped field names produced distinct x positions."
+          "detail": "3,434 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "9c09531c6a237166ac0a95043da702761070cf6f",
+          "base": "c71888e73af0168c12e35d96e12051e15dbf6652",
           "tests": [
-            "Gradient legends",
-            "Literal field names",
-            "Region selection",
-            "Rebuilt UMD bundle SVG smoke tests"
+            "Render five maintained cases in Chrome",
+            "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "59 focused compiler tests and seven rendering checks passed on a local integration build. This build has not replaced the distributed bundle."
-        },
-        {
-          "base": "3b5f5d4c3f084420d8abbbfc7a8dd5bdbf7b1adc",
-          "tests": [
-            "Regenerated region schema",
-            "Chrome SVG pointer selection, clear and console checks"
-          ],
-          "result": "failed",
-          "detail": "Testing upstream #9723 with both repairs, the schema accepted the region example. The lasso selected only the enclosed point and cleared. The initial global brush emitted invalid path data d=\"[]\". This affects the trial integration only."
+          "detail": "Both distributed bundle formats rendered the maintained cases. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     },
@@ -103,32 +95,114 @@
       "requires": [],
       "validation": [
         {
-          "base": "a9564ffcbf5b8f6a187217018f9435c84b5b0821",
+          "base": "124fcc0198caadab6d9368084007ae1d2ec132e4",
           "tests": [
-            "SVG rendering with the distributed browser bundle"
+            "Unit tests",
+            "Example and schema tests",
+            "Compiled examples",
+            "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "Matching continuous paint channels rendered one gradient. Five escaped field names produced distinct x positions."
+          "detail": "3,434 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "9c09531c6a237166ac0a95043da702761070cf6f",
+          "base": "c71888e73af0168c12e35d96e12051e15dbf6652",
           "tests": [
-            "Gradient legends",
-            "Literal field names",
-            "Region selection",
-            "Rebuilt UMD bundle SVG smoke tests"
+            "Render five maintained cases in Chrome",
+            "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "59 focused compiler tests and seven rendering checks passed on a local integration build. This build has not replaced the distributed bundle."
+          "detail": "Both distributed bundle formats rendered the maintained cases. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+        }
+      ]
+    },
+    {
+      "id": "conditional-color-legends",
+      "title": "Keep conditional color rules out of unrelated legends",
+      "summary": "A field-encoded color, fill or stroke with conditional rules leaked those rules into shape, size, dash, width and opacity legends. Their symbols then used the wrong color.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "db9e0d106540096830f2af7ec1cc1454439e68f3",
+          "19e920df48191c179c54c23184a9816de1e6e8e3"
+        ],
+        "commits": [],
+        "why_together": "The generated JavaScript is the distributed version of the compiler correction."
+      },
+      "depends_on": [
+        "literal-fields"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "124fcc0198caadab6d9368084007ae1d2ec132e4",
+          "tests": [
+            "Unit tests",
+            "Example and schema tests",
+            "Compiled examples",
+            "Browser runtime tests"
+          ],
+          "result": "passed",
+          "detail": "3,434 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "3b5f5d4c3f084420d8abbbfc7a8dd5bdbf7b1adc",
+          "base": "c71888e73af0168c12e35d96e12051e15dbf6652",
           "tests": [
-            "Regenerated region schema",
-            "Chrome SVG pointer selection, clear and console checks"
+            "Render five maintained cases in Chrome",
+            "Lasso selection and clear in Chrome"
           ],
-          "result": "failed",
-          "detail": "Testing upstream #9723 with both repairs, the schema accepted the region example. The lasso selected only the enclosed point and cleared. The initial global brush emitted invalid path data d=\"[]\". This affects the trial integration only."
+          "result": "passed",
+          "detail": "Both distributed bundle formats rendered the maintained cases. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+        }
+      ]
+    },
+    {
+      "id": "region-path",
+      "title": "Start a global region selection with an empty path",
+      "summary": "The brush of a global region selection used the text [] as SVG path data while nothing was selected. Browsers report an error and exported files contain the invalid path.",
+      "role": "fix",
+      "upstream_refs": [
+        {
+          "url": "https://github.com/vega/vega-lite/pull/9723",
+          "relation": "related"
+        }
+      ],
+      "draft": null,
+      "fix": {
+        "originals": [
+          "e65f553d3da61bd19356e838216bcfd913307fa8",
+          "124fcc0198caadab6d9368084007ae1d2ec132e4",
+          "c71888e73af0168c12e35d96e12051e15dbf6652"
+        ],
+        "commits": [],
+        "why_together": "The merge brings in upstream region selections, the next commit corrects their first path and the last one distributes the result."
+      },
+      "depends_on": [
+        "conditional-color-legends"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "124fcc0198caadab6d9368084007ae1d2ec132e4",
+          "tests": [
+            "Unit tests",
+            "Example and schema tests",
+            "Compiled examples",
+            "Browser runtime tests"
+          ],
+          "result": "passed",
+          "detail": "3,434 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+        },
+        {
+          "base": "c71888e73af0168c12e35d96e12051e15dbf6652",
+          "tests": [
+            "Render five maintained cases in Chrome",
+            "Lasso selection and clear in Chrome"
+          ],
+          "result": "passed",
+          "detail": "Both distributed bundle formats rendered the maintained cases. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     }
