@@ -106,6 +106,47 @@ describe('literal field names', () => {
     }
   });
 
+  it.each(literalNames)('flatten defaults to the literal output key for %j', async (name) => {
+    const {marks} = await render({
+      data: {
+        values: [
+          {[name]: [1, 2], y: 3},
+          {[name]: [3], y: 4},
+        ],
+      },
+      transform: [{flatten: [escapeField(name)]}],
+      mark: 'point',
+      encoding: {
+        x: {field: escapeField(name), type: 'quantitative'},
+        y: {field: 'y', type: 'quantitative'},
+      },
+    });
+    expect(marks.map((item) => item.datum[name])).toEqual([1, 2, 3]);
+    expect(marks.every((item) => Number.isFinite(item.x) && Number.isFinite(item.y))).toBe(true);
+    expect(new Set(marks.map((item) => item.x)).size).toBe(3);
+  });
+
+  it('flatten keeps nested inputs and explicit output names', async () => {
+    for (const as of [undefined, ['value']]) {
+      const {marks} = await render({
+        data: {
+          values: [
+            {nested: {values: [1, 2]}, y: 3},
+            {nested: {values: [3]}, y: 4},
+          ],
+        },
+        transform: [{flatten: ['nested.values'], ...(as ? {as} : {})}],
+        mark: 'point',
+        encoding: {
+          x: {field: as ? 'value' : 'nested\\.values', type: 'quantitative'},
+          y: {field: 'y', type: 'quantitative'},
+        },
+      });
+      expect(marks.map((item) => item.datum[as ? 'value' : 'nested.values'])).toEqual([1, 2, 3]);
+      expect(marks.every((item) => Number.isFinite(item.x) && Number.isFinite(item.y))).toBe(true);
+    }
+  });
+
   it.each(['regression', 'loess'] as const)('%s keeps nested inputs and explicit output names', async (transform) => {
     const x = 'output\\.x';
     const y = 'output"y';

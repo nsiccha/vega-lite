@@ -29,6 +29,20 @@ describe('compile/data/flatten', () => {
         });
       });
 
+      it('should name the default "as" fields without the escapes of the field references', () => {
+        const transform: Transform = {
+          flatten: ['a\\.b', 'nested.values', 'list[0]', 'c'],
+        };
+        const flatten = new FlattenTransformNode(null, transform);
+        const as = ['a.b', 'nested.values', 'list.0', 'c'];
+        expect(flatten.assemble()).toEqual({
+          type: 'flatten',
+          fields: ['a\\.b', 'nested.values', 'list[0]', 'c'],
+          as,
+        });
+        expect(flatten.producedFields()).toEqual(new Set(as));
+      });
+
       it('should handle partial "as" field', () => {
         const transform: Transform = {
           flatten: ['a', 'b'],
