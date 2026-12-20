@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "prepared_at": "2026-12-19T23:20:00Z",
+  "prepared_at": "2026-12-20T12:06:14Z",
   "line": {
     "repo": "nsiccha/vega-lite",
     "ref": "dogfood",
-    "sha": "b4f801603a16b522856a0f1fd14ff521b33a37ad"
+    "sha": "369230170e8daa05397213b9b740bc04fc644d3c"
   },
   "upstream": {
     "repo": "vega/vega-lite",
     "ref": "main",
-    "sha": "3b5f5d4c3f084420d8abbbfc7a8dd5bdbf7b1adc"
+    "sha": "4ef2b301858d2a94ba31dda175fe3545bb356086"
   },
   "problems": [
     {
@@ -40,7 +40,7 @@
       "requires": [],
       "validation": [
         {
-          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
+          "base": "2858b6506d9620a47ac280a251ae47490ff0f221",
           "tests": [
             "Unit tests",
             "Example and schema tests",
@@ -48,16 +48,16 @@
             "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+          "detail": "3,461 unit tests, 3,291 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
+          "base": "369230170e8daa05397213b9b740bc04fc644d3c",
           "tests": [
-            "Render six maintained cases in Chrome",
+            "Check nine generated titles and their accessible labels in Chrome",
             "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+          "detail": "The browser bundle and the converter module each passed all nine title checks and the existing legend, field name, flatten, regression and loess checks. Both the verbal and functional titles for argmax and argmin retained a backslash in the previous release. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     },
@@ -95,7 +95,7 @@
       "requires": [],
       "validation": [
         {
-          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
+          "base": "2858b6506d9620a47ac280a251ae47490ff0f221",
           "tests": [
             "Unit tests",
             "Example and schema tests",
@@ -103,16 +103,16 @@
             "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+          "detail": "3,461 unit tests, 3,291 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
+          "base": "369230170e8daa05397213b9b740bc04fc644d3c",
           "tests": [
-            "Render six maintained cases in Chrome",
+            "Check nine generated titles and their accessible labels in Chrome",
             "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+          "detail": "The browser bundle and the converter module each passed all nine title checks and the existing legend, field name, flatten, regression and loess checks. Both the verbal and functional titles for argmax and argmin retained a backslash in the previous release. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     },
@@ -137,7 +137,7 @@
       "requires": [],
       "validation": [
         {
-          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
+          "base": "2858b6506d9620a47ac280a251ae47490ff0f221",
           "tests": [
             "Unit tests",
             "Example and schema tests",
@@ -145,16 +145,16 @@
             "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+          "detail": "3,461 unit tests, 3,291 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
+          "base": "369230170e8daa05397213b9b740bc04fc644d3c",
           "tests": [
-            "Render six maintained cases in Chrome",
+            "Check nine generated titles and their accessible labels in Chrome",
             "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+          "detail": "The browser bundle and the converter module each passed all nine title checks and the existing legend, field name, flatten, regression and loess checks. Both the verbal and functional titles for argmax and argmin retained a backslash in the previous release. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     },
@@ -185,7 +185,7 @@
       "requires": [],
       "validation": [
         {
-          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
+          "base": "2858b6506d9620a47ac280a251ae47490ff0f221",
           "tests": [
             "Unit tests",
             "Example and schema tests",
@@ -193,16 +193,16 @@
             "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+          "detail": "3,461 unit tests, 3,291 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
+          "base": "369230170e8daa05397213b9b740bc04fc644d3c",
           "tests": [
-            "Render six maintained cases in Chrome",
+            "Check nine generated titles and their accessible labels in Chrome",
             "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+          "detail": "The browser bundle and the converter module each passed all nine title checks and the existing legend, field name, flatten, regression and loess checks. Both the verbal and functional titles for argmax and argmin retained a backslash in the previous release. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     },
@@ -227,7 +227,7 @@
       "requires": [],
       "validation": [
         {
-          "base": "96cacea8f2937d40b018c5b8b570fe5458f90764",
+          "base": "2858b6506d9620a47ac280a251ae47490ff0f221",
           "tests": [
             "Unit tests",
             "Example and schema tests",
@@ -235,16 +235,102 @@
             "Browser runtime tests"
           ],
           "result": "passed",
-          "detail": "3,445 unit tests, 3,289 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+          "detail": "3,461 unit tests, 3,291 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
         },
         {
-          "base": "b4f801603a16b522856a0f1fd14ff521b33a37ad",
+          "base": "369230170e8daa05397213b9b740bc04fc644d3c",
           "tests": [
-            "Render six maintained cases in Chrome",
+            "Check nine generated titles and their accessible labels in Chrome",
             "Lasso selection and clear in Chrome"
           ],
           "result": "passed",
-          "detail": "Both distributed bundle formats rendered the maintained cases. The previous bundle failed the flatten case. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+          "detail": "The browser bundle and the converter module each passed all nine title checks and the existing legend, field name, flatten, regression and loess checks. Both the verbal and functional titles for argmax and argmin retained a backslash in the previous release. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+        }
+      ]
+    },
+    {
+      "id": "datum-schema",
+      "title": "Preserve conditional datum encodings in the generated schema",
+      "summary": "This build incorporates the upstream schema update for conditional datum and field encodings with version 3 of the schema generator.",
+      "role": "shared",
+      "draft": null,
+      "upstream_refs": [
+        {
+          "url": "https://github.com/vega/vega-lite/pull/10013",
+          "relation": "fixes"
+        }
+      ],
+      "fix": {
+        "originals": [
+          "d00bea268e2061626a7db230444ef1e21a03444a"
+        ],
+        "commits": [],
+        "why_together": "This merge brings the upstream schema, generator and examples into the compiler source."
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "2858b6506d9620a47ac280a251ae47490ff0f221",
+          "tests": [
+            "Unit tests",
+            "Example and schema tests",
+            "Compiled examples",
+            "Browser runtime tests"
+          ],
+          "result": "passed",
+          "detail": "3,461 unit tests, 3,291 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+        },
+        {
+          "base": "369230170e8daa05397213b9b740bc04fc644d3c",
+          "tests": [
+            "Check nine generated titles and their accessible labels in Chrome",
+            "Lasso selection and clear in Chrome"
+          ],
+          "result": "passed",
+          "detail": "The browser bundle and the converter module each passed all nine title checks and the existing legend, field name, flatten, regression and loess checks. Both the verbal and functional titles for argmax and argmin retained a backslash in the previous release. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+        }
+      ]
+    },
+    {
+      "id": "aggregate-titles",
+      "title": "Show both literal field names in argmax and argmin titles",
+      "summary": "Generated verbal and functional titles retained the backslashes used to escape the second field reference. The axis title and the accessible point label now display both field names without escape characters.",
+      "role": "fix",
+      "draft": null,
+      "upstream_refs": [],
+      "fix": {
+        "originals": [
+          "2858b6506d9620a47ac280a251ae47490ff0f221",
+          "369230170e8daa05397213b9b740bc04fc644d3c"
+        ],
+        "commits": [],
+        "why_together": "The browser bundle distributes the formatter and its field name helper."
+      },
+      "depends_on": [
+        "literal-fields"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "2858b6506d9620a47ac280a251ae47490ff0f221",
+          "tests": [
+            "Unit tests",
+            "Example and schema tests",
+            "Compiled examples",
+            "Browser runtime tests"
+          ],
+          "result": "passed",
+          "detail": "3,461 unit tests, 3,291 example and schema tests, 636 compiled examples and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test."
+        },
+        {
+          "base": "369230170e8daa05397213b9b740bc04fc644d3c",
+          "tests": [
+            "Check nine generated titles and their accessible labels in Chrome",
+            "Lasso selection and clear in Chrome"
+          ],
+          "result": "passed",
+          "detail": "The browser bundle and the converter module each passed all nine title checks and the existing legend, field name, flatten, regression and loess checks. Both the verbal and functional titles for argmax and argmin retained a backslash in the previous release. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
         }
       ]
     }
