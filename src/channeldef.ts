@@ -99,6 +99,7 @@ import {
   replacePathInField,
   stringify,
   titleCase,
+  unescapePath,
 } from './util.js';
 import {isSignalRef} from './vega.schema.js';
 
@@ -121,21 +122,14 @@ export type PositionValueDef = ValueDef<number | 'width' | 'height' | ExprRef | 
 export type NumericValueDef = ValueDef<number | ExprRef | SignalRef>;
 
 /**
- * A ValueDef with Condition<ValueDef | FieldDef> where either the condition or the value are optional.
- * {
- *   condition: {field: ...} | {value: ...},
- *   value: ...,
- * }
- */
-
-/**
  * @minProperties 1
  */
 export type ValueDefWithCondition<F extends FieldDef<any> | DatumDef<any>, V extends Value = Value> = Partial<
   ValueDef<V | ExprRef | SignalRef>
 > & {
   /**
-   * A field definition or one or more value definition(s) with a parameter predicate.
+   * A conditional field or datum, or one or more [conditional values](https://vega.github.io/vega-lite/docs/condition.html).
+   * Only one branch can encode a field.
    */
   condition?:
     Conditional<F> | Conditional<ValueDef<V | ExprRef | SignalRef>> | Conditional<ValueDef<V | ExprRef | SignalRef>>[];
@@ -167,28 +161,20 @@ export function isConditionalParameter<T extends ConditionalTemplate>(c: Conditi
 export interface ConditionValueDefMixins<V extends Value = Value> {
   /**
    * One or more value definition(s) with [a parameter or a test predicate](https://vega.github.io/vega-lite/docs/condition.html).
-   *
-   * __Note:__ A field definition's `condition` property can only contain [conditional value definitions](https://vega.github.io/vega-lite/docs/condition.html#value)
-   * since Vega-Lite only allows at most one encoded field per encoding channel.
    */
   condition?: Conditional<ValueDef<V>> | Conditional<ValueDef<V>>[];
 }
 
-/**
- * A FieldDef with Condition<ValueDef>
- * {
- *   condition: {value: ...},
- *   field: ...,
- *   ...
- * }
- */
-
-export type FieldOrDatumDefWithCondition<F extends FieldDef<any, any> | DatumDef<any>, V extends Value = Value> = F &
-  ConditionValueDefMixins<V | ExprRef | SignalRef>;
+// Only a datum or value fallback allows a conditional field.
+export type FieldOrDatumDefWithCondition<
+  F extends FieldDef<any> | DatumDef<any>,
+  V extends Value = Value,
+  C extends FieldDef<any> | DatumDef<any> = never,
+> = F & Pick<ValueDefWithCondition<C, V>, 'condition'>;
 
 export type MarkPropDef<F extends Field, V extends Value, T extends Type = StandardType> =
-  | FieldOrDatumDefWithCondition<MarkPropFieldDef<F, T>, V>
-  | FieldOrDatumDefWithCondition<DatumDef<F>, V>
+  | FieldOrDatumDefWithCondition<MarkPropFieldDef<F, T>, V, MarkPropDatumDef<F>>
+  | FieldOrDatumDefWithCondition<MarkPropDatumDef<F>, V, MarkPropFieldOrDatumDef<F, T>>
   | ValueDefWithCondition<MarkPropFieldOrDatumDef<F, T>, V>;
 
 export type ColorDef<F extends Field> = MarkPropDef<F, Gradient | string | null>;
@@ -198,10 +184,14 @@ export type NumericArrayMarkPropDef<F extends Field> = MarkPropDef<F, number[]>;
 
 export type ShapeDef<F extends Field> = MarkPropDef<F, string | null, TypeForShape>;
 
-export type StringFieldDefWithCondition<F extends Field> = FieldOrDatumDefWithCondition<StringFieldDef<F>, string>;
+export type StringFieldDefWithCondition<F extends Field> = FieldOrDatumDefWithCondition<
+  StringFieldDef<F>,
+  string,
+  StringDatumDef<F>
+>;
 export type TextDef<F extends Field> =
-  | FieldOrDatumDefWithCondition<StringFieldDef<F>, Text>
-  | FieldOrDatumDefWithCondition<StringDatumDef<F>, Text>
+  | FieldOrDatumDefWithCondition<StringFieldDef<F>, Text, StringDatumDef<F>>
+  | FieldOrDatumDefWithCondition<StringDatumDef<F>, Text, StringFieldDef<F>>
   | ValueDefWithCondition<StringFieldDef<F>, Text>;
 
 /**
@@ -906,8 +896,16 @@ export function isCount(fieldDef: FieldDefBase<Field>) {
 
 export type FieldTitleFormatter = (fieldDef: FieldDefBase<string>, config: Config) => string;
 
+/**
+ * Returns the text that titles show for a field: the field as written, without the backslashes that escape characters of its name.
+ */
+function fieldTitle(field: string) {
+  return isString(field) ? unescapePath(field) : field;
+}
+
 export function verbalTitleFormatter(fieldDef: FieldDefBase<string>, config: Config) {
-  const {field, bin, timeUnit, aggregate} = fieldDef;
+  const {bin, timeUnit, aggregate} = fieldDef;
+  const field = fieldTitle(fieldDef.field);
   if (aggregate === 'count') {
     return config.countTitle;
   } else if (isBinning(bin)) {
@@ -919,9 +917,9 @@ export function verbalTitleFormatter(fieldDef: FieldDefBase<string>, config: Con
     }
   } else if (aggregate) {
     if (isArgmaxDef(aggregate)) {
-      return `${field} for max ${aggregate.argmax}`;
+      return `${field} for max ${fieldTitle(aggregate.argmax)}`;
     } else if (isArgminDef(aggregate)) {
-      return `${field} for min ${aggregate.argmin}`;
+      return `${field} for min ${fieldTitle(aggregate.argmin)}`;
     } else {
       return `${titleCase(getAggregateOp(aggregate))} of ${field}`;
     }
@@ -930,11 +928,12 @@ export function verbalTitleFormatter(fieldDef: FieldDefBase<string>, config: Con
 }
 
 export function functionalTitleFormatter(fieldDef: FieldDefBase<string>) {
-  const {aggregate, bin, timeUnit, field} = fieldDef;
+  const {aggregate, bin, timeUnit} = fieldDef;
+  const field = fieldTitle(fieldDef.field);
   if (isArgmaxDef(aggregate)) {
-    return `${field} for argmax(${aggregate.argmax})`;
+    return `${field} for argmax(${fieldTitle(aggregate.argmax)})`;
   } else if (isArgminDef(aggregate)) {
-    return `${field} for argmin(${aggregate.argmin})`;
+    return `${field} for argmin(${fieldTitle(aggregate.argmin)})`;
   }
 
   const timeUnitParams = timeUnit && !isBinnedTimeUnit(timeUnit) ? normalizeTimeUnit(timeUnit) : undefined;
@@ -948,11 +947,9 @@ export function functionalTitleFormatter(fieldDef: FieldDefBase<string>) {
 }
 
 export const defaultTitleFormatter: FieldTitleFormatter = (fieldDef: FieldDefBase<string>, config: Config) => {
-  // Field references carry access-path escapes; display titles are literal text.
-  fieldDef = {...fieldDef, ...(fieldDef.field !== undefined ? {field: fieldDef.field.replace(/\\(.)/gs, '$1')} : {})};
   switch (config.fieldTitle) {
     case 'plain':
-      return fieldDef.field;
+      return fieldTitle(fieldDef.field);
     case 'functional':
       return functionalTitleFormatter(fieldDef);
     default:
