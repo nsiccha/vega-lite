@@ -370,6 +370,40 @@ describe('fieldDef', () => {
       const fieldDef = {field: 'f', type: TEMPORAL};
       expect(defaultTitle(fieldDef, {})).toBe('f');
     });
+
+    it.each(['verbal', 'functional', 'plain'] as const)(
+      'should return the field name without escapes for %s titles',
+      (fieldTitle) => {
+        expect(defaultTitle({field: 'a\\.b'}, {fieldTitle})).toBe('a.b');
+        expect(defaultTitle({field: 'a\\[0\\]'}, {fieldTitle})).toBe('a[0]');
+        expect(defaultTitle({field: 'a\\"b\\\\c'}, {fieldTitle})).toBe('a"b\\c');
+      },
+    );
+
+    it.each(['verbal', 'functional', 'plain'] as const)(
+      'should keep nested fields as written for %s titles',
+      (fieldTitle) => {
+        expect(defaultTitle({field: 'a.b'}, {fieldTitle})).toBe('a.b');
+        expect(defaultTitle({field: 'a[0]'}, {fieldTitle})).toBe('a[0]');
+      },
+    );
+
+    it('should return field names without escapes for aggregates', () => {
+      expect(defaultTitle({field: 'a\\.b', aggregate: 'mean'}, {})).toBe('Mean of a.b');
+    });
+
+    it.each([
+      ['verbal', {argmax: 'c\\.d'}, 'a.b for max c.d'],
+      ['verbal', {argmin: 'c\\.d'}, 'a.b for min c.d'],
+      ['functional', {argmax: 'c\\.d'}, 'a.b for argmax(c.d)'],
+      ['functional', {argmin: 'c\\.d'}, 'a.b for argmin(c.d)'],
+      ['plain', {argmax: 'c\\.d'}, 'a.b'],
+      ['verbal', {argmin: 'c[0]'}, 'a.b for min c[0]'],
+      ['functional', {argmin: 'c\\\\d'}, 'a.b for argmin(c\\d)'],
+    ] as const)('should format %s titles for %j without changing the reference', (fieldTitle, aggregate, expected) => {
+      Object.freeze(aggregate);
+      expect(defaultTitle({field: 'a\\.b', aggregate}, {fieldTitle})).toBe(expected);
+    });
   });
 });
 
