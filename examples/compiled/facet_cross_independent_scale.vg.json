@@ -156,6 +156,16 @@
           }
         }
       },
+      "signals": [
+        {
+          "name": "child_width",
+          "update": "bandspace(max(domain('child_x').length, 1), 0, 0) * child_x_step"
+        },
+        {
+          "name": "child_height",
+          "update": "bandspace(max(domain('child_y').length, 1), 0, 0) * child_y_step"
+        }
+      ],
       "marks": [
         {
           "name": "child_marks",

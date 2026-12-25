@@ -132,6 +132,12 @@
           "height": {"signal": "child_height"}
         }
       },
+      "signals": [
+        {
+          "name": "child_width",
+          "update": "bandspace(max(domain('child_x').length, 1), 0.1, 0.05) * child_x_step"
+        }
+      ],
       "marks": [
         {
           "name": "child_marks",

@@ -145,9 +145,15 @@ describe('Model', () => {
         },
       });
 
-      expect(model.child.getSizeSignalRef('width')).toEqual({
+      const {child} = model;
+      expect(child.getCellSizeSignalRef('width')).toEqual({
         signal: `bandspace(datum["distinct_b"], 1, 0.345) * child_x_step`,
       });
+      // Marks, axes and selections inside of the cell have no access to the row of the facet.
+      expect(child.getSizeSignalRef('width')).toEqual({signal: 'child_width'});
+      expect(child.assembleCellSizeSignals()).toEqual([
+        {name: 'child_width', update: `bandspace(max(domain('child_x').length, 1), 1, 0.345) * child_x_step`},
+      ]);
     });
   });
 

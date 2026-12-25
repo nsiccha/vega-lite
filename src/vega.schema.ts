@@ -69,7 +69,7 @@ export type MapExcludeValueRefAndReplaceSignalWith<T, S extends ExprRef | Signal
 
 export interface VgData {
   name: string;
-  source?: string;
+  source?: string | string[];
   values?: any;
   format?: {
     type?: string;

@@ -335,8 +335,8 @@ export abstract class Model {
       // For other child specs, we have to manually set width and height in the encode entry.
       if (this.type === 'unit' || this.type === 'layer') {
         return {
-          width: this.getSizeSignalRef('width'),
-          height: this.getSizeSignalRef('height'),
+          width: this.getCellSizeSignalRef('width'),
+          height: this.getCellSizeSignalRef('height'),
           ...encodeEntry,
         };
       }
@@ -490,34 +490,73 @@ export abstract class Model {
     return fullName;
   }
 
-  public getSizeSignalRef(layoutSizeType: LayoutSizeType): SignalRef {
-    if (isFacetModel(this.parent)) {
-      const sizeType = getSizeTypeFromLayoutSizeType(layoutSizeType);
-      const channel = getPositionScaleChannel(sizeType);
+  /**
+   * The scale that gives each facet cell of this model its own size, if there is one: a discrete scale with a step that
+   * the cells do not share. A cell with another facet in it has no size of its own.
+   */
+  private getCellSizeScale(layoutSizeType: LayoutSizeType): ScaleComponent | undefined {
+    if (isFacetModel(this.parent) && !isFacetModel(this)) {
+      const channel = getPositionScaleChannel(getSizeTypeFromLayoutSizeType(layoutSizeType));
       const scaleComponent = this.component.scales[channel];
 
       if (scaleComponent && !scaleComponent.merged) {
-        // independent scale
-        const type = scaleComponent.get('type');
         const range = scaleComponent.get('range');
-
-        if (hasDiscreteDomain(type) && isVgRangeStep(range)) {
-          const scaleName = scaleComponent.get('name');
-          const domain = assembleDomain(this, channel);
-          const field = getFieldFromDomain(domain);
-          if (field) {
-            const fieldRef = vgField({aggregate: 'distinct', field}, {expr: 'datum'});
-            return {
-              signal: sizeExpr(scaleName, scaleComponent, fieldRef),
-            };
-          } else {
-            log.warn(log.message.unknownField(channel));
-            return null;
-          }
+        if (hasDiscreteDomain(scaleComponent.get('type')) && isVgRangeStep(range)) {
+          return scaleComponent;
         }
       }
     }
+    return undefined;
+  }
 
+  /**
+   * The size of the group of this model as the group itself and the facet headers have to read it. The size of a facet
+   * cell with its own discrete scale depends on `datum`, the row of the facet. Everything inside of the cell has another
+   * `datum`, or none, and has to use `getSizeSignalRef`.
+   */
+  public getCellSizeSignalRef(layoutSizeType: LayoutSizeType): SignalRef {
+    const scaleComponent = this.getCellSizeScale(layoutSizeType);
+    if (scaleComponent) {
+      const channel = getPositionScaleChannel(getSizeTypeFromLayoutSizeType(layoutSizeType));
+      const field = getFieldFromDomain(assembleDomain(this, channel));
+      if (field) {
+        const fieldRef = vgField({aggregate: 'distinct', field}, {expr: 'datum'});
+        return {
+          signal: sizeExpr(scaleComponent.get('name'), scaleComponent, fieldRef),
+        };
+      } else {
+        log.warn(log.message.unknownField(channel));
+        return null;
+      }
+    }
+    return this.getSizeSignalRef(layoutSizeType);
+  }
+
+  /**
+   * Signals with the size of a facet cell for everything inside of it, if the cell has its own size.
+   */
+  public assembleCellSizeSignals(): NewSignal[] {
+    return (['width', 'height'] as const).flatMap((sizeType) => {
+      const scaleComponent = this.getCellSizeScale(sizeType);
+      if (!scaleComponent) {
+        return [];
+      }
+      const scaleName = scaleComponent.get('name');
+      // A cell without a category has the size of one, see `FacetNode.assembleCategoryCounts`.
+      const cardinality = `max(domain('${scaleName}').length, 1)`;
+      return [{name: this.getSizeSignalRef(sizeType).signal, update: sizeExpr(scaleName, scaleComponent, cardinality)}];
+    });
+  }
+
+  /**
+   * The facet around this model whose cells each have their own size, if any. `getSizeSignalRef` is not defined outside
+   * of these cells.
+   */
+  public getFacetWithCellSizes(layoutSizeType: LayoutSizeType): Model | undefined {
+    return this.getCellSizeScale(layoutSizeType) ? this.parent : this.parent?.getFacetWithCellSizes(layoutSizeType);
+  }
+
+  public getSizeSignalRef(layoutSizeType: LayoutSizeType): SignalRef {
     return {
       signal: this.signalNameMap.get(this.getName(layoutSizeType)),
     };

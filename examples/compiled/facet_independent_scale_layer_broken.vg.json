@@ -18,19 +18,6 @@
       ]
     },
     {
-      "name": "column_domain",
-      "source": "source_0",
-      "transform": [
-        {
-          "type": "aggregate",
-          "groupby": ["gender"],
-          "fields": ["age"],
-          "ops": ["distinct"],
-          "as": ["distinct_age"]
-        }
-      ]
-    },
-    {
       "name": "data_1",
       "source": "source_0",
       "transform": [
@@ -50,6 +37,89 @@
         {
           "type": "filter",
           "expr": "isValid(datum[\"sum_people\"]) && isFinite(+datum[\"sum_people\"])"
+        }
+      ]
+    },
+    {
+      "name": "child_x_categories_0",
+      "source": "data_1",
+      "transform": [
+        {"type": "aggregate", "groupby": ["gender", "age"]},
+        {"type": "formula", "expr": "datum[\"age\"]", "as": "category"}
+      ]
+    },
+    {
+      "name": "child_x_categories_1",
+      "source": "data_2",
+      "transform": [
+        {"type": "aggregate", "groupby": ["gender", "age"]},
+        {"type": "formula", "expr": "datum[\"age\"]", "as": "category"}
+      ]
+    },
+    {
+      "name": "child_x_categories",
+      "source": ["child_x_categories_0", "child_x_categories_1"],
+      "transform": [
+        {
+          "type": "aggregate",
+          "groupby": ["gender"],
+          "fields": ["category"],
+          "ops": ["distinct"],
+          "as": ["categories"]
+        }
+      ]
+    },
+    {
+      "name": "cell_domain",
+      "source": "source_0",
+      "transform": [
+        {
+          "type": "aggregate",
+          "groupby": ["gender"],
+          "fields": ["age"],
+          "ops": ["distinct"],
+          "as": ["distinct_age"]
+        },
+        {
+          "type": "lookup",
+          "from": "child_x_categories",
+          "key": "gender",
+          "fields": ["gender"],
+          "values": ["categories"],
+          "as": ["child_x_categories"],
+          "default": 0
+        },
+        {
+          "type": "formula",
+          "expr": "max(datum[\"distinct_age\"] ? 1 : 0, datum[\"child_x_categories\"])",
+          "as": "distinct_age"
+        }
+      ]
+    },
+    {
+      "name": "column_domain",
+      "source": "source_0",
+      "transform": [
+        {
+          "type": "aggregate",
+          "groupby": ["gender"],
+          "fields": ["age"],
+          "ops": ["distinct"],
+          "as": ["distinct_age"]
+        },
+        {
+          "type": "lookup",
+          "from": "child_x_categories",
+          "key": "gender",
+          "fields": ["gender"],
+          "values": ["categories"],
+          "as": ["child_x_categories"],
+          "default": 0
+        },
+        {
+          "type": "formula",
+          "expr": "max(datum[\"distinct_age\"] ? 1 : 0, datum[\"child_x_categories\"])",
+          "as": "distinct_age"
         }
       ]
     }
@@ -116,16 +186,8 @@
       "type": "group",
       "style": "cell",
       "from": {
-        "facet": {
-          "name": "facet",
-          "data": "source_0",
-          "groupby": ["gender"],
-          "aggregate": {
-            "fields": ["age"],
-            "ops": ["distinct"],
-            "as": ["distinct_age"]
-          }
-        }
+        "data": "cell_domain",
+        "facet": {"name": "facet", "data": "source_0", "groupby": ["gender"]}
       },
       "sort": {"field": ["datum[\"gender\"]"], "order": ["ascending"]},
       "data": [
@@ -161,6 +223,12 @@
           "height": {"signal": "child_height"}
         }
       },
+      "signals": [
+        {
+          "name": "child_width",
+          "update": "bandspace(max(domain('child_x').length, 1), 1, 0.5) * child_x_step"
+        }
+      ],
       "marks": [
         {
           "name": "child_layer_0_pathgroup",
