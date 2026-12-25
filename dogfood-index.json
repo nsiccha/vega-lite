@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "prepared_at": "2026-12-20T12:06:14Z",
+  "prepared_at": "2026-12-25T04:00:00Z",
   "line": {
     "repo": "nsiccha/vega-lite",
     "ref": "dogfood",
-    "sha": "369230170e8daa05397213b9b740bc04fc644d3c"
+    "sha": "3d42f2072195af3d6a6c054fe22795175739395c"
   },
   "upstream": {
     "repo": "vega/vega-lite",
@@ -331,6 +331,48 @@
           ],
           "result": "passed",
           "detail": "The browser bundle and the converter module each passed all nine title checks and the existing legend, field name, flatten, regression and loess checks. Both the verbal and functional titles for argmax and argmin retained a backslash in the previous release. The lasso selected only the enclosed point and cleared. The static SVG contained no invalid path."
+        }
+      ]
+    },
+    {
+      "id": "facet-cell-sizes",
+      "title": "Size facet cells by the categories on their own scales",
+      "summary": "A facet cell with its own categories was one step too large if another layer or a filter left rows out, and had no size if the field name had dots, brackets or quotes. Selections, marks without a position and colour bars in such a facet stopped the drawing. The cells now count the categories on their own scale, and everything inside of them can read their size.",
+      "role": "fix",
+      "draft": null,
+      "upstream_refs": [],
+      "fix": {
+        "originals": [
+          "a01ac3d4e12480d7bf79f9cb928b276e81f16de1",
+          "3d42f2072195af3d6a6c054fe22795175739395c"
+        ],
+        "commits": [],
+        "why_together": "The count, the name of its field and the size inside of the cell are one expression. The browser bundle distributes the repair."
+      },
+      "depends_on": [
+        "literal-fields"
+      ],
+      "requires": [],
+      "validation": [
+        {
+          "base": "a01ac3d4e12480d7bf79f9cb928b276e81f16de1",
+          "tests": [
+            "Unit tests",
+            "Example and schema tests",
+            "Compiled examples",
+            "Browser runtime tests"
+          ],
+          "result": "passed",
+          "detail": "3,497 unit tests, 3,291 example and schema tests and 65 browser runtime tests passed on the compiler source. Upstream skips one animation test. Four of 636 compiled examples change, and their drawings are identical."
+        },
+        {
+          "base": "3d42f2072195af3d6a6c054fe22795175739395c",
+          "tests": [
+            "Compare the cell sizes of 477 generated facets with their scales",
+            "Hover and brush in a facet with a reference layer in Chrome"
+          ],
+          "result": "passed",
+          "detail": "All 477 facets had the sizes that their scales need. The previous bundle failed for 264 of them and gave 166 a wrong size. The other 47 are drawn as before. Hovering picked the nearest point for all 18 points. A facet inside of another facet can still have cells of a wrong size."
         }
       ]
     }
