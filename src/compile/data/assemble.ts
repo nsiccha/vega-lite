@@ -28,29 +28,34 @@ import {SampleTransformNode} from './sample.js';
 import {SequenceNode} from './sequence.js';
 import {SourceNode} from './source.js';
 import {StackNode} from './stack.js';
+import {getFacetCategories} from './subtree.js';
 import {TimeUnitNode} from './timeunit.js';
 import {WindowTransformNode} from './window.js';
 import {DataComponent} from './index.js';
 
-function makeWalkTree(data: VgData[]) {
+/**
+ * @param data The array to add the data to.
+ * @param countedFacets If set, gets the facets that need data from other parts of the tree to tell the size of their
+ * cells. Their own data must be added once all data has a name.
+ */
+function makeWalkTree(data: VgData[], countedFacets?: FacetNode[]) {
   // to name datasources
   let datasetIndex = 0;
 
   /**
    * Recursively walk down the tree.
    */
-  function walkTree(node: DataFlowNode, dataSource: VgData) {
+  function walkTree(node: DataFlowNode, dataSource: VgData & {source?: string}) {
     if (node instanceof SourceNode) {
       // If the source is a named data source or a data source with values, we need
       // to put it in a different data source. Otherwise, Vega may override the data.
       if (!node.isGenerator && !isUrlData(node.data)) {
         data.push(dataSource);
-        const newData: VgData = {
+        dataSource = {
           name: null,
           source: dataSource.name,
           transform: [],
         };
-        dataSource = newData;
       }
     }
 
@@ -82,7 +87,12 @@ function makeWalkTree(data: VgData[]) {
         node.data = dataSource.source;
       }
 
-      data.push(...node.assemble());
+      node.categories = getFacetCategories(node, !countedFacets);
+      if (node.categories.length > 0) {
+        countedFacets.push(node);
+      } else {
+        data.push(...node.assemble());
+      }
 
       // break here because the rest of the tree has to be taken care of by the facet.
       return;
@@ -142,12 +152,11 @@ function makeWalkTree(data: VgData[]) {
         // if this node has more than one child, we will add a datasource automatically
         if (node.numChildren() === 1) {
           data.push(dataSource);
-          const newData: VgData = {
+          dataSource = {
             name: null,
             source: dataSource.name,
             transform: [],
           };
-          dataSource = newData;
         }
       }
     }
@@ -176,12 +185,11 @@ function makeWalkTree(data: VgData[]) {
         }
 
         for (const child of node.children) {
-          const newData: VgData = {
+          walkTree(child, {
             name: null,
             source,
             transform: [],
-          };
-          walkTree(child, newData);
+          });
         }
         break;
       }
@@ -222,7 +230,8 @@ export function assembleRootData(dataComponent: DataComponent, datasets: Dict<In
   // dataComponent.sources.forEach(debug);
   // draw(dataComponent.sources);
 
-  const walkTree = makeWalkTree(data);
+  const countedFacets: FacetNode[] = [];
+  const walkTree = makeWalkTree(data, countedFacets);
 
   let sourceIndex = 0;
 
@@ -232,9 +241,7 @@ export function assembleRootData(dataComponent: DataComponent, datasets: Dict<In
       root.dataName = `source_${sourceIndex++}`;
     }
 
-    const newData: VgData = root.assemble();
-
-    walkTree(root, newData);
+    walkTree(root, root.assemble() as VgData & {source?: string});
   }
 
   // remove empty transform arrays for cleaner output
@@ -259,6 +266,10 @@ export function assembleRootData(dataComponent: DataComponent, datasets: Dict<In
         t.from = dataComponent.outputNodes[t.from].getSource();
       }
     }
+  }
+
+  for (const facet of countedFacets) {
+    data.push(...facet.assembleCategories(), ...facet.assemble());
   }
 
   // inline values for datasets that are in the datastore

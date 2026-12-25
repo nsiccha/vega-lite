@@ -1,5 +1,5 @@
-import type {AggregateOp, SignalRef} from 'vega';
-import {isArray} from 'vega-util';
+import type {AggregateOp, SignalRef, Transforms} from 'vega';
+import {isArray, stringValue} from 'vega-util';
 import {isBinning} from '../../bin.js';
 import {COLUMN, FacetChannel, FACET_CHANNELS, POSITION_SCALE_CHANNELS, ROW} from '../../channel.js';
 import {vgField} from '../../channeldef.js';
@@ -7,7 +7,7 @@ import * as log from '../../log/index.js';
 import {hasDiscreteDomain} from '../../scale.js';
 import {DEFAULT_SORT_OP, EncodingSortField, isSortField} from '../../sort.js';
 import type {EncodingFacetMapping, FacetFieldDef} from '../../spec/facet.js';
-import {hash} from '../../util.js';
+import {flatAccessWithDatum, hash, unique} from '../../util.js';
 import {isVgRangeStep, VgData} from '../../vega.schema.js';
 import type {FacetModel} from '../facet.js';
 import {HEADER_CHANNELS, HEADER_TYPES} from '../header/component.js';
@@ -46,6 +46,35 @@ export function facetLookupKeyExpr(fieldDef: FacetFieldDef<string, SignalRef>, d
     .join(', ')}], '|')`;
 }
 
+/**
+ * The name of the field that holds how many different values `field` has.
+ */
+function distinctFieldName(field: string) {
+  return vgField({aggregate: 'distinct', field}, {forAs: true});
+}
+
+/**
+ * Rows above the facet that a cell's scale is made from. Their data gets its name in assemble.
+ */
+export interface FacetCategorySource {
+  data: () => string;
+  field: string;
+}
+
+/**
+ * The categories on a scale that each facet cell has for itself, when the rows of the facet do not tell how many there
+ * are: a layer may filter or transform its rows first, and rows of other layers may lack the field.
+ */
+export interface FacetCategories {
+  /** The dataset that holds the number of categories of each cell. */
+  name: string;
+
+  /** The field that names the count, as in `distinct_<field>`. */
+  field: string;
+
+  sources: FacetCategorySource[];
+}
+
 interface FacetChannelInfo {
   name: string;
   fields: string[];
@@ -64,7 +93,12 @@ export class FacetNode extends DataFlowNode {
 
   private readonly facet: FacetChannelInfo;
 
-  private readonly childModel: Model;
+  public readonly childModel: Model;
+
+  /**
+   * Set in assemble, if the size of the cells cannot be told from the rows of this facet.
+   */
+  public categories: FacetCategories[] = [];
 
   /**
    * @param model The facet model.
@@ -223,7 +257,7 @@ export class FacetNode extends DataFlowNode {
         ops.push('distinct');
       }
       // Although it is technically a max, just name it distinct so it's easier to refer to it
-      as.push(`distinct_${childIndependentFieldsWithStep[childChannel]}`);
+      as.push(distinctFieldName(childIndependentFieldsWithStep[childChannel]));
     }
 
     const {sortField, sortIndexField} = this[channel];
@@ -254,8 +288,98 @@ export class FacetNode extends DataFlowNode {
               }
             : {}),
         },
+        // The crossed data already has the right counts.
+        ...(crossedDataName ? [] : this.assembleCategoryCounts(this[channel].fields, as)),
       ],
     };
+  }
+
+  /**
+   * Transforms that replace the counts `as` of aggregated facet rows by the number of categories on the scale of each
+   * cell. A cell that has rows but no category keeps the size of one.
+   */
+  private assembleCategoryCounts(groupby: string[], as: string[]): Transforms[] {
+    const categories = this.categories.filter(({field}) => as.includes(distinctFieldName(field)));
+    if (categories.length === 0) {
+      return [];
+    }
+
+    const {key, transform} = this.assembleCellKey(groupby);
+    return [
+      ...transform,
+      ...categories.flatMap(({name, field}): Transforms[] => {
+        const count = distinctFieldName(field);
+        return [
+          {type: 'lookup', from: name, key, fields: [key], values: ['categories'], as: [name], default: 0},
+          {
+            type: 'formula',
+            expr: `max(datum[${stringValue(count)}] ? 1 : 0, datum[${stringValue(name)}])`,
+            as: count,
+          },
+        ];
+      }),
+    ];
+  }
+
+  /**
+   * A single field that tells the cells apart as Vega's `groupby` does.
+   */
+  private assembleCellKey(groupby: string[]): {key: string; transform: Transforms[]} {
+    if (groupby.length === 1) {
+      return {key: groupby[0], transform: []};
+    }
+    const key = this.model.getName('cell_key');
+    const expr = groupby.map((field) => flatAccessWithDatum(field)).join(` + '|' + `);
+    return {key, transform: [{type: 'formula', expr, as: key}]};
+  }
+
+  /**
+   * Data with the number of categories of each cell, and the data that the cells are drawn from.
+   * They come after the data that `categories` refers to.
+   */
+  public assembleCategories(): VgData[] {
+    const data: VgData[] = [];
+    const {fields: groupby} = this;
+    const {transform} = this.assembleCellKey(groupby);
+
+    for (const {name, sources} of this.categories) {
+      const single = sources.length === 1;
+      if (!single) {
+        // Different fields, or rows that are in several sources, must count once.
+        sources.forEach(({data: source, field}, i) => {
+          data.push({
+            name: `${name}_${i}`,
+            source: source(),
+            transform: [
+              {type: 'aggregate', groupby: unique([...groupby, field], hash)},
+              {type: 'formula', expr: flatAccessWithDatum(field), as: 'category'},
+            ],
+          });
+        });
+      }
+      data.push({
+        name,
+        source: single ? sources[0].data() : sources.map((_, i) => `${name}_${i}`),
+        transform: [
+          {
+            type: 'aggregate',
+            groupby,
+            fields: [single ? sources[0].field : 'category'],
+            ops: ['distinct'],
+            as: ['categories'],
+          },
+          ...transform,
+        ],
+      });
+    }
+
+    const {aggregate} = this.model.assembleFacet();
+    data.push({
+      name: this.model.getName('cell_domain'),
+      source: this.data,
+      transform: [{type: 'aggregate', groupby, ...aggregate}, ...this.assembleCategoryCounts(groupby, aggregate.as)],
+    });
+    return data;
   }
 
   private assembleFacetHeaderData(childIndependentFieldsWithStep: ChildIndependentFieldsWithStep) {
@@ -362,6 +486,7 @@ export class FacetNode extends DataFlowNode {
             fields,
             ops,
           },
+          ...this.assembleCategoryCounts(this.fields, fields.map(distinctFieldName)),
         ],
       });
     }

@@ -18,6 +18,7 @@ import {contains, getFirstDefined} from '../../util.js';
 import {isSignalRef} from '../../vega.schema.js';
 import {guideFormat, guideFormatType} from '../format.js';
 import {Model} from '../model.js';
+import {parseGuideResolve} from '../resolve.js';
 import {UnitModel} from '../unit.js';
 import {NonPositionScaleChannel} from './../../channel.js';
 import {LegendComponentProps} from './component.js';
@@ -197,12 +198,14 @@ export function defaultDirection(orient: LegendOrient, legendType: LegendType): 
 }
 
 export function defaultGradientLength({
+  channel,
   legendConfig,
   model,
   direction,
   orient,
   scaleType,
 }: {
+  channel: NonPositionScaleChannel;
   scaleType: ScaleType;
   direction: Orientation;
   orient: LegendOrient;
@@ -218,21 +221,44 @@ export function defaultGradientLength({
   if (isContinuousToContinuous(scaleType)) {
     if (direction === 'horizontal') {
       if (orient === 'top' || orient === 'bottom') {
-        return gradientLengthSignal(model, 'width', gradientHorizontalMinLength, gradientHorizontalMaxLength);
+        return gradientLengthSignal(model, channel, 'width', gradientHorizontalMinLength, gradientHorizontalMaxLength);
       } else {
         return gradientHorizontalMinLength;
       }
     } else {
       // vertical / undefined (Vega uses vertical by default)
-      return gradientLengthSignal(model, 'height', gradientVerticalMinLength, gradientVerticalMaxLength);
+      return gradientLengthSignal(model, channel, 'height', gradientVerticalMinLength, gradientVerticalMaxLength);
     }
   }
   return undefined;
 }
 
-function gradientLengthSignal(model: Model, sizeType: 'width' | 'height', min: number, max: number) {
+function gradientLengthSignal(
+  model: Model,
+  channel: NonPositionScaleChannel,
+  sizeType: 'width' | 'height',
+  min: number,
+  max: number,
+) {
+  // A legend for all cells of a facet is outside of them. If each cell has its own size, there is none to follow there.
+  const facet = model.getFacetWithCellSizes(sizeType);
+  if (facet && !hasLegendInside(facet, model, channel)) {
+    return max;
+  }
+
   const sizeSignal = model.getSizeSignalRef(sizeType).signal;
   return {signal: `clamp(${sizeSignal}, ${min}, ${max})`};
+}
+
+/**
+ * Whether each cell of the facet has its own legend for a channel of a model inside of it.
+ */
+function hasLegendInside(facet: Model, model: Model, channel: NonPositionScaleChannel): boolean {
+  const {parent} = model;
+  return (
+    parseGuideResolve(parent.component.resolve, channel) === 'independent' ||
+    (parent !== facet && hasLegendInside(facet, parent, channel))
+  );
 }
 
 export function defaultLabelOverlap(scaleType: ScaleType): LabelOverlap {

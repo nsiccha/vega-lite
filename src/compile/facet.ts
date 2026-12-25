@@ -10,7 +10,7 @@ import {hasDiscreteDomain} from '../scale.js';
 import {DEFAULT_SORT_OP, EncodingSortField, isSortField, SortOrder} from '../sort.js';
 import {NormalizedFacetSpec} from '../spec/index.js';
 import {EncodingFacetMapping, FacetFieldDef, FacetMapping, isFacetMapping} from '../spec/facet.js';
-import {hasProperty, keys, vals} from '../util.js';
+import {hasProperty, keys, omit, vals} from '../util.js';
 import {isVgRangeStep, VgData, VgLayout, VgMarkGroup} from '../vega.schema.js';
 import {buildModel} from './buildmodel.js';
 import {assembleFacetData} from './data/assemble.js';
@@ -266,7 +266,7 @@ export class FacetModel extends ModelWithField<EncodingFacetMapping<string, Sign
         const field = vgField(this.child.facet.column);
         fields.push(field);
         ops.push('distinct');
-        as.push(`distinct_${field}`);
+        as.push(vgField({aggregate: 'distinct', field}, {forAs: true}));
       }
     } else {
       for (const channel of POSITION_SCALE_CHANNELS) {
@@ -281,7 +281,7 @@ export class FacetModel extends ModelWithField<EncodingFacetMapping<string, Sign
             if (field) {
               fields.push(field);
               ops.push('distinct');
-              as.push(`distinct_${field}`);
+              as.push(vgField({aggregate: 'distinct', field}, {forAs: true}));
             } else {
               log.warn(log.message.unknownField(channel));
             }
@@ -292,7 +292,7 @@ export class FacetModel extends ModelWithField<EncodingFacetMapping<string, Sign
     return {fields, ops, as};
   }
 
-  private assembleFacet() {
+  public assembleFacet() {
     const {name, data} = this.component.data.facetRoot;
     const {row, column} = this.facet;
     const cross = !!row && !!column;
@@ -438,9 +438,9 @@ export class FacetModel extends ModelWithField<EncodingFacetMapping<string, Sign
       type: 'group',
       ...(title ? {title} : {}),
       ...(style ? {style} : {}),
-      from: {
-        facet: this.assembleFacet(),
-      },
+      from: facetRoot.categories.length
+        ? {data: this.getName('cell_domain'), facet: omit(this.assembleFacet(), ['aggregate'])}
+        : {facet: this.assembleFacet()},
       // TODO: move this to after data
       sort: {
         field: FACET_CHANNELS.map((c) => this.facetSortFields(c)).flat(),
@@ -448,7 +448,7 @@ export class FacetModel extends ModelWithField<EncodingFacetMapping<string, Sign
       },
       ...(data.length > 0 ? {data} : {}),
       ...(encodeEntry ? {encode: {update: encodeEntry}} : {}),
-      ...child.assembleGroup(assembleFacetSignals(this, [])),
+      ...child.assembleGroup([...child.assembleCellSizeSignals(), ...assembleFacetSignals(this, [])]),
     };
 
     return [markGroup];

@@ -65,7 +65,7 @@ function makeHeaderComponent(model: FacetModel, channel: HeaderChannel, labels: 
 
   return {
     labels,
-    sizeSignal: model.child.component.layoutSize.get(sizeType) ? model.child.getSizeSignalRef(sizeType) : undefined,
+    sizeSignal: model.child.component.layoutSize.get(sizeType) ? model.child.getCellSizeSignalRef(sizeType) : undefined,
     axes: [],
   };
 }

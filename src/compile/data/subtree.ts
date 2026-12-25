@@ -1,10 +1,32 @@
+import {isString} from 'vega-util';
+import {POSITION_SCALE_CHANNELS} from '../../channel.js';
 import {DataSourceType} from '../../data.js';
+import * as log from '../../log/index.js';
+import {hasDiscreteDomain} from '../../scale.js';
+import {
+  isDataRefDomain,
+  isDataRefUnionedDomain,
+  isFieldRefUnionDomain,
+  isVgRangeStep,
+  VgDomain,
+} from '../../vega.schema.js';
+import {assembleDomain, getFieldFromDomain} from '../scale/domain.js';
 import {AggregateNode} from './aggregate.js';
+import {BinNode} from './bin.js';
+import {CalculateNode} from './calculate.js';
 import {DataFlowNode, OutputNode} from './dataflow.js';
-import {FacetNode} from './facet.js';
+import {FacetCategories, FacetCategorySource, FacetNode} from './facet.js';
+import {FilterNode} from './filter.js';
+import {FilterInvalidNode} from './filterinvalid.js';
+import {FlattenTransformNode} from './flatten.js';
+import {FoldTransformNode} from './fold.js';
+import {ParseNode} from './formatparse.js';
+import {IdentifierNode} from './identifier.js';
 import {JoinAggregateTransformNode} from './joinaggregate.js';
+import {LookupNode} from './lookup.js';
 import {FACET_SCALE_PREFIX} from './optimize.js';
 import {StackNode} from './stack.js';
+import {TimeUnitNode} from './timeunit.js';
 import {WindowTransformNode} from './window.js';
 
 /**
@@ -107,4 +129,115 @@ function moveMainDownToFacet(node: DataFlowNode) {
       }
     }
   }
+}
+
+/**
+ * Transforms whose copy above the facet has the same rows as the transform in all cells together, and keeps the fields
+ * that tell the cells apart. (`cloneSubtree` adds these to the transforms that would drop them.)
+ */
+const SAME_ROWS_ABOVE_FACET = [
+  AggregateNode,
+  BinNode,
+  CalculateNode,
+  FilterInvalidNode,
+  FilterNode,
+  FlattenTransformNode,
+  FoldTransformNode,
+  IdentifierNode,
+  JoinAggregateTransformNode,
+  LookupNode,
+  OutputNode,
+  ParseNode,
+  StackNode,
+  TimeUnitNode,
+  WindowTransformNode,
+];
+
+/**
+ * The data and field of each part of a domain, or undefined if a part does not come from data.
+ */
+function getDomainFields(domain: VgDomain): {data: string; field: string}[] | undefined {
+  const parts: unknown[] = isDataRefUnionedDomain(domain)
+    ? domain.fields
+    : isFieldRefUnionDomain(domain)
+      ? domain.fields.map((field) => ({data: domain.data, field}))
+      : [domain];
+  return parts.every((part) => isDataRefDomain(part) && isString(part.field))
+    ? (parts as {data: string; field: string}[])
+    : undefined;
+}
+
+/**
+ * Warn if the categories of a domain that joins several fields or sources are counted for the first field only.
+ */
+function warnAboutFirstField(domain: VgDomain) {
+  if (isFieldRefUnionDomain(domain)) {
+    log.warn(log.message.FACETED_INDEPENDENT_SAME_SOURCE);
+  } else if (isDataRefUnionedDomain(domain)) {
+    const field = getFieldFromDomain(domain);
+    log.warn(
+      getDomainFields(domain)?.every((part) => part.field === field)
+        ? log.message.FACETED_INDEPENDENT_SAME_FIELDS_DIFFERENT_SOURCES
+        : log.message.FACETED_INDEPENDENT_DIFFERENT_SOURCES,
+    );
+  }
+}
+
+/**
+ * Find the independent discrete scales with a step whose categories cannot be counted on the rows of the facet, as the
+ * cells derive them from other rows (e.g. each layer has its own filter), and the data above the facet that has them.
+ *
+ * To be called after the optimization, before data gets its final names. Scales whose categories are not in data above
+ * the facet are left out, as are all of a facet inside of another one. Their size is told from the rows of the facet.
+ */
+export function getFacetCategories(facet: FacetNode, isNested: boolean): FacetCategories[] {
+  const {childModel} = facet;
+  const {outputNodes} = childModel.component.data;
+  const categories: FacetCategories[] = [];
+
+  for (const channel of POSITION_SCALE_CHANNELS) {
+    const scale = childModel.component.scales[channel];
+    if (!scale || scale.merged || !hasDiscreteDomain(scale.get('type')) || !isVgRangeStep(scale.get('range'))) {
+      continue;
+    }
+
+    const domain = assembleDomain(childModel, channel);
+    const field = getFieldFromDomain(domain);
+    const fields = isNested ? undefined : getDomainFields(domain);
+    let isCountedByFacet = !!fields?.every((part) => part.field === field);
+    const sources = fields?.map(({data, field: sourceField}): FacetCategorySource => {
+      const nodes: DataFlowNode[] = [];
+      let node: DataFlowNode = outputNodes[data];
+      for (; node && !(node instanceof FacetNode); node = node.parent) {
+        nodes.push(node);
+      }
+      if (node !== facet) {
+        return undefined;
+      }
+      if (nodes.every((n) => n instanceof OutputNode)) {
+        return {data: () => facet.data, field: sourceField};
+      }
+      isCountedByFacet = false;
+      const copy = outputNodes[FACET_SCALE_PREFIX + data];
+      return copy && nodes.every((n) => SAME_ROWS_ABOVE_FACET.some((type) => n instanceof type))
+        ? {data: () => copy.getSource(), field: sourceField}
+        : undefined;
+    });
+
+    if (isCountedByFacet) {
+      continue;
+    } else if (sources?.every((source) => source)) {
+      const other = categories.find((c) => c.field === field);
+      if (other) {
+        // Both sizes read the same count.
+        other.sources.push(...sources);
+      } else {
+        categories.push({name: childModel.getName(`${channel}_categories`), field, sources});
+      }
+    } else {
+      warnAboutFirstField(domain);
+    }
+  }
+
+  return categories;
 }

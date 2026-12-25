@@ -4,31 +4,32 @@ This branch carries the Vega-Lite browser bundle used by AlgebraOfVega. Each
 build commit joins the previous build and the compiler source it was built
 from.
 
-- Source commit: `2858b6506d9620a47ac280a251ae47490ff0f221`
-- Previous maintained source: `96cacea8f2937d40b018c5b8b570fe5458f90764`
+- Source commit: `a01ac3d4e12480d7bf79f9cb928b276e81f16de1`
+- Previous maintained source: `2858b6506d9620a47ac280a251ae47490ff0f221`
 - Upstream: `4ef2b301858d2a94ba31dda175fe3545bb356086` (Vega-Lite 6.5.0 plus
-  region selections and the schema update for conditional datum encodings),
-  merged in `d00bea268e2061626a7db230444ef1e21a03444a`
+  region selections and the schema update for conditional datum encodings)
 - Toolchain: Node 26.14.0, npm 11.21.3
 - Build: `npm ci --no-audit --no-fund --ignore-scripts`, then `npm run build`
 - `vega-lite.min.js` SHA-256:
-  `35ff4a7bca64eba610bdfbf3d284ffe4611cb7a747dbcb8d98b527e86d281125`
+  `f9d7040d2a13858b9d4392b3691aa6c08d64cc1f4ed750bcbcb26f1f47fa49e7`
 
-Default argmax and argmin titles now display both field names without
-reference escapes. For example, a chart of the field `a.b` at the highest
-value of `c.d` reads “a.b for max c.d”. The fields still use their original
-references for data lookups. Region selections, the empty region path, the continuous fill/stroke
-legend, literal-field, flatten and conditional colour legend repairs are retained. The
+A facet cell with its own discrete scale and a step is as high (or wide) as the
+categories on that scale need. Rows of other layers and rows that a filter
+drops no longer count, and the category field may have dots, brackets, quotes
+or backslashes in its name. Selections, marks without a position and colour
+bars in such a facet no longer fail. Cells of a facet inside of another facet
+are still sized by all of their rows. The earlier repairs are retained: region
+selections, the empty region path, the continuous fill/stroke legend, literal
+fields, flatten, conditional colour legends, and argmax and argmin titles. The
 bundle and source map are unmodified Rollup output.
 
-Validation: 3,461 unit tests, 3,291 example/schema tests, TypeScript checking,
+Validation: 3,497 unit tests, 3,291 example/schema tests, TypeScript checking,
 the lint and format checks and 65 browser runtime tests passed (1 skipped by
-the upstream suite). The regenerated schema equals the checked-in one and all
-636 compiled examples match the compiler output under `TZ=America/Los_Angeles`.
-With AlgebraOfVega's published Vega 6.4.0, both the browser bundle and the ES
-module built for vl-convert pass the paint legend, disabled guide, literal
-field, flatten, regression and loess cases, and a pointer lasso selects the
-enclosed point and clears again with valid path data throughout. The default
-axis titles and point descriptions of argmax and argmin display both names
-without escapes. The previous build retains an extra backslash in all four
-verbal and functional titles.
+the upstream suite). Of the 636 examples, four compile to different Vega under
+`TZ=America/Los_Angeles`, and their SVG drawings are identical. With
+AlgebraOfVega's published Vega 6.4.0, 477 generated single facets all had the
+cell sizes that their scales need, without an error. The previous build failed
+for 264 of them and gave 166 a wrong size; the other 47 are drawn as before. In
+Chrome, hovering picked the nearest point for all 18 points of a facet with a
+reference layer, and a brush in one cell selected its values. The ES module
+built for vl-convert compiles all 636 examples as the browser bundle does.

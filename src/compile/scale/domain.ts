@@ -686,21 +686,13 @@ export function getFieldFromDomain(domain: VgDomain): string {
   if (isDataRefDomain(domain) && isString(domain.field)) {
     return domain.field;
   } else if (isDataRefUnionedDomain(domain)) {
-    let field;
     for (const nonUnionDomain of domain.fields) {
       if (isDataRefDomain(nonUnionDomain) && isString(nonUnionDomain.field)) {
-        if (!field) {
-          field = nonUnionDomain.field;
-        } else if (field !== nonUnionDomain.field) {
-          log.warn(log.message.FACETED_INDEPENDENT_DIFFERENT_SOURCES);
-          return field;
-        }
+        return nonUnionDomain.field;
       }
     }
-    log.warn(log.message.FACETED_INDEPENDENT_SAME_FIELDS_DIFFERENT_SOURCES);
-    return field;
+    return undefined;
   } else if (isFieldRefUnionDomain(domain)) {
-    log.warn(log.message.FACETED_INDEPENDENT_SAME_SOURCE);
     const field = domain.fields[0];
     return isString(field) ? field : undefined;
   }
