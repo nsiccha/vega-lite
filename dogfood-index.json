@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "prepared_at": "2026-12-25T04:00:00Z",
+  "prepared_at": "2026-12-26T19:19:45Z",
   "line": {
     "repo": "nsiccha/vega-lite",
     "ref": "dogfood",
@@ -9,7 +9,7 @@
   "upstream": {
     "repo": "vega/vega-lite",
     "ref": "main",
-    "sha": "4ef2b301858d2a94ba31dda175fe3545bb356086"
+    "sha": "64c38b5a350b63b0817b214baec57c5cc278156d"
   },
   "problems": [
     {
